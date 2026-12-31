@@ -32,7 +32,7 @@
       <div class="tin" aria-hidden="true"></div>
       <div class="hero">
         <h1><span class="of">Home of the</span> <span class="out">Outlaw</span> <span class="sr">Potato</span></h1>
-        <img class="poster" src="{{poster}}" width="1000" height="690" alt="A loaded Outlaw potato with pulled pork, cheddar, sour cream and bacon">
+        <img class="poster" src="{{poster}}" width="1000" height="677" alt="A loaded Outlaw potato with pulled pork, cheddar, sour cream and bacon">
         <div class="facts">
           <p><strong data-open>Mon to Thu 11 to 8</strong><a href="#visit">122 S Union St, Spencerport</a></p>
           <p class="right"><strong>4.5 stars on Google</strong><span>1,242 reviews</span></p>
@@ -66,17 +66,12 @@
             <label><input type="radio" name="size" id="s-golden" value="golden"><span>Golden</span></label>
             <label><input type="radio" name="size" id="s-monster" value="monster"><span>Monster</span></label>
           </fieldset>
-          <fieldset>
-            <legend>Meat</legend>
-            <label><input type="radio" name="meat" id="m-pork" value="pork" checked><span>Pulled pork</span></label>
-            <label><input type="radio" name="meat" id="m-brisket" value="brisket"><span>Brisket</span></label>
-            <label><input type="radio" name="meat" id="m-chicken" value="chicken"><span>Chicken</span></label>
-          </fieldset>
         </form>
         <div class="deal" aria-live="polite">
           <p id="price">$16</p>
           <p id="about">A Texas-size one-pound potato with butter, cheese, sour cream, bacon and your choice of meat.</p>
         </div>
+        <p class="meats">Topped with pulled pork, brisket or BBQ chicken.</p>
         <a class="btn dark" href="{{order}}">Order it for pickup</a>
       </div>
     </div>
@@ -99,13 +94,12 @@
       </div>
       <div class="tray-view">
         <canvas id="tray" role="img" aria-label="A tray of ribs, sliced brisket, pulled pork, mac and cheese, baked beans and cornbread"></canvas>
-        <span class="ring" aria-hidden="true"></span>
       </div>
     </div>
   </section>
 
   <section class="menu" id="menu">
-    <img class="ribs" src="{{ribs}}" alt="A full rack of glazed baby back ribs" width="1400" height="760" loading="lazy">
+    <img class="ribs" src="{{ribs}}" alt="A full rack of glazed baby back ribs" width="1500" height="935" loading="lazy">
     <div class="head">
       <h2>The whole menu</h2>
       <p>Order at the counter, then grab a booth or a patio seat. Seating is limited, so order ahead if you’re in a hurry.</p>
@@ -126,8 +120,8 @@
             <li>Cheddar</li>
             <li>Pulled pork</li>
             <li>Coleslaw</li>
-            <li>Sliced brisket</li>
             <li>More cheddar</li>
+            <li>Sliced brisket</li>
           </ol>
           <div class="row"><p class="big">$13.75</p><a class="btn" href="{{order}}">Order a Smoke Stack</a></div>
         </div>
@@ -210,7 +204,7 @@
   <a class="go" href="{{order}}">Order</a>
 </nav>
 
-{{films}}
+{{food}}
 <script type="application/json" id="data">{{data}}</script>
 <script type="application/ld+json">{{schema}}</script>
 <script>/*JS*/</script>

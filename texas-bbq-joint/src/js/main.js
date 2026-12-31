@@ -1,4 +1,4 @@
-import { openFilm, Board } from './film.js';
+import { scene, photo } from './relief.js';
 import { smoke } from './smoke.js';
 import { Crowd } from './crowd.js';
 
@@ -6,7 +6,6 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = matchMedia('(max-width:760px),(orientation:portrait) and (max-width:1100px)'); // same as in styles.css
-const keep = phone.matches ? 14 : 26;
 const data = JSON.parse($('#data').textContent);
 const progress = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
 const parts = []; // everything that moves: { tick(dt) }
@@ -27,128 +26,146 @@ const near = (el, go) => { const o = new IntersectionObserver(e => { if (e.some(
   tell(); setInterval(tell, 30000);
 }
 
-/* ---------- the potato: lands, spins, comes apart, joins the line-up ---------- */
+/* ---------- everything leans towards the pointer, or sways a little on a phone ---------- */
+const lean = { x: 0, y: 0, tx: 0, ty: 0, t: 0, mouse: false };
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { lean.mouse = true; lean.tx = e.clientX / innerWidth * 2 - 1; lean.ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+if (!still) parts.push({ tick(dt) {
+  lean.t += dt; const k = 1 - Math.exp(-dt * 4), x = lean.mouse ? lean.tx : Math.sin(lean.t * 0.8) * 0.75, y = lean.mouse ? lean.ty : Math.cos(lean.t * 0.62) * 0.5; lean.x += (x - lean.x) * k; lean.y += (y - lean.y) * k;
+} });
+const seen = el => { const s = { on: false }; new IntersectionObserver(e => { s.on = e[e.length - 1].isIntersecting; }).observe(el); return s; };
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- the potato: drops in layer by layer, comes apart, joins the line-up ---------- */
+const LAYERS = ['potato', 'butter', 'cheese', 'cream', 'bacon', 'meat']; // from the bottom up
+const HOME = { potato: 1027, butter: 900, cheese: 832, cream: 752, bacon: 700, meat: 432 }; // height of each one inside the finished potato
+const GROW = 1.905, MIDDLE = 1035; // the layers were photographed smaller than the finished potato
+const SIZE = { famous: 1, golden: 1.13, monster: 1.41 };
 async function potato() {
   const stage = $('.stage'), pin = $('.pin'), hero = $('.hero'), chooser = $('.chooser'), wall = $('.wall'), tags = $$('.tag'), title = $('h1');
   root.classList.add('live');
-  const open = await openFilm('open', keep), first = await open.load(0);
-  if (!first) throw new Error('no frames');
-  const board = new Board($('#potato')), fog = still ? null : smoke($('#smoke1'), { strength: 0.42 }); if (fog) parts.push(fog);
-  let turn, pick, p = progress(stage), angle = 0, spin = 0, grab = null, intro = still || p > 0.02 ? 0 : 1, wait = 0;
-  let cur = { name: 'famous-pork', t: 1 }, old = null;
-  open.onload = () => { board.dirty = true; };
-  openFilm('turn', keep).then(f => { turn = f; f.onload = open.onload; });
-  near(stage, () => openFilm('pick', 9).then(f => { pick = f; f.frames.forEach((_, i) => f.load(i)); f.onload = open.onload; }));
+  const view = scene($('#potato')), t0 = performance.now(), [whole, shade] = await Promise.all([view.load('famous'), view.load('shadow')]);
+  const got = Promise.all(LAYERS.map(n => view.load('open-' + n))); let open = null; got.then(a => { open = a; view.dirty = true; }).catch(() => {});
+  // On a slow connection the finished potato is simply there, without waiting for its entrance.
+  if (performance.now() - t0 < 900) await Promise.race([got.catch(() => {}), pause(700)]);
+  const fog = still ? null : smoke($('#smoke1'), { strength: 0.3 }); if (fog) parts.push(fog);
+  const sizes = { famous: whole }; for (const n of ['golden', 'monster']) near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {}));
+  let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, intro = still || p > 0.02 || !open ? 9 : 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
+  const DROP = 1.75; // seconds until the last layer lands
 
-  const shut = open.frames[0], wide = open.frames[open.last];
-  const SIZE = { famous: 1, golden: 1, monster: 1.14 };
-  const place = (f, cx, bottom, s) => [cx - (f.x + f.w / 2) * s, bottom - (f.y + f.h) * s, s];
-  const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-
+  let room = '', under = 0; // where the address starts on a phone, measured once per screen size
   const draw = () => {
-    const { w, h, ctx } = board, tall = phone.matches;
-    const apart = smooth(0.07, 0.36, p) * (1 - smooth(0.52, 0.66, p)), line = smooth(0.6, 0.76, p);
-    const panel = tall ? chooser.offsetHeight : 0, floor = tall ? h - panel - 18 : h * 0.8;
-    // three places to stand: under the title, spread out, on the line-up wall
-    const s0 = Math.min((tall ? 1.0 : 0.56) * w, h * (tall ? 0.62 : 0.92)) / shut.w;
-    const a = place(shut, w / 2, tall ? h * 0.765 : h - 52, s0);
-    const s1 = Math.min(h * 0.94 / wide.h, w * (tall ? 0.72 : 0.6) / wide.w), b = [w * (tall ? 0.36 : 0.5) - (wide.x + wide.w / 2) * s1, h * 0.5 - (wide.y + wide.h / 2) * s1, s1];
-    const tallest = pick ? Math.max(...pick.frames.map(f => f.h)) * SIZE.monster : shut.h * 1.35;
-    const s2 = Math.min((tall ? 0.78 : 0.42) * w / (shut.w * 1.12), (floor - 26) / tallest), c = place(shut, w * (tall ? 0.44 : 0.33), floor, s2);
-    const at = mix(mix(a, b, apart), c, line);
-    board.clear();
-    // soft shadow on the ground
-    const g = (1 - apart) * (1 - intro), sx = at[0] + (shut.x + shut.w / 2) * at[2], sy = at[1] + (shut.y + shut.h) * at[2], sr = shut.w * at[2] * 0.42;
-    if (g > 0.02) { ctx.save(); ctx.translate(sx, sy - sr * 0.05); ctx.scale(1, 0.13); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, sr); q.addColorStop(0, `rgba(38,6,2,${0.6 * g})`); q.addColorStop(0.55, `rgba(38,6,2,${0.3 * g})`); q.addColorStop(1, 'rgba(38,6,2,0)'); ctx.fillStyle = q; ctx.fillRect(-sr, -sr, sr * 2, sr * 2); ctx.restore(); }
+    const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; under = $('.facts').getBoundingClientRect().top - pin.getBoundingClientRect().top; }
+    const apart = open ? smooth(0.07, 0.36, p) * (1 - smooth(0.52, 0.66, p)) : 0, line = smooth(0.6, 0.76, p);
+    const panel = tall ? chooser.offsetHeight : 0, floor = tall ? h - panel - 18 : h * 0.8, turn = [lean.x * 0.2 + yaw, -lean.y * 0.1 + tilt, 0];
+    // two places to stand: under the title, and on the line-up wall
+    const s0 = Math.min((tall ? 1.0 : 0.56) * w, h * (tall ? 0.62 : 0.92), tall && h < 460 ? h * 0.78 : 1e4) / whole.w, s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
+    const s = lerp(s0, s2, line), cx = lerp(w / 2, w * (tall ? 0.44 : 0.33), line), foot = lerp(tall ? Math.min(h * 0.765, under - 16) : h - 52, floor, line);
+    view.clear();
+    const land = intro < DROP, ground = (1 - apart) * (land ? smooth(0.1, 0.5, intro) : 1), sw = whole.w * s * 1.06;
+    view.draw(shade, cx - sw / 2, foot - sw * 0.085, sw, sw * 0.13, { alpha: ground });
 
-    if (line > 0.98 && pick) {
-      const one = (it, dx, tilt) => { const i = pick.frames.findIndex(f => f.name === it.name); if (i < 0 || !pick.ready.has(i)) return false; const f = pick.frames[i], s = s2 * SIZE[it.name.split('-')[0]], [x, y] = place({ ...f, x: shut.x, w: shut.w }, w * (tall ? 0.44 : 0.33), floor, s); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w * (tall ? 1 : 0.6), h); ctx.clip(); ctx.translate(dx + w * 0.33, floor); ctx.rotate(tilt); ctx.translate(-w * 0.33, -floor); pick.draw(ctx, i, x, y, s); ctx.restore(); return true; };
-      const e = 1 - (1 - cur.t) ** 3, W = w * (tall ? 1 : 0.66);
-      if (old && cur.t < 1) one(old, -e * W, -0.12 * Math.sin(e * 3.14));
-      if (!one(cur, (1 - e) * W, 0.1 * (1 - e)) && !old) open.draw(ctx, 0, ...at);
-    } else if (turn && Math.abs(angle) > 0.4 && apart < 0.02 && intro === 0) { if (!turn.draw(ctx, angle, ...at)) open.draw(ctx, 0, ...at); }
-    else open.draw(ctx, (intro > 0 ? intro : apart) * open.last, ...(intro > 0 ? mix(a, b, smooth(0, 1, intro) * 0.55) : at));
+    const spot = {};
+    if (open && (apart > 0 || land)) {
+      const U = { x: 656, y: 8, w: 1206, h: 1421 }, s1 = Math.min(h * 0.94 / U.h, w * (tall ? 0.66 : 0.6) / U.w), ox = w * (tall ? 0.355 : 0.5) - (U.x + U.w / 2) * s1, oy = h * 0.5 - (U.y + U.h / 2) * s1, mid = open[0].x + open[0].w / 2;
+      open.forEach((l, i) => {
+        const t = smooth(0.0 + (5 - i) * 0.05, 0.75 + (5 - i) * 0.05, apart), k = lerp(s * GROW * 0.93, s1, t), lx = l.x + l.w / 2, ly = l.y + l.h / 2;
+        let x = lerp(cx - whole.w * s / 2 + (MIDDLE + (lx - mid) * GROW * 0.93) * s, ox + lx * s1, t), y = lerp(foot + (HOME[LAYERS[i]] - whole.h) * s, oy + ly * s1, t), roll = 0, alpha = 1, bob = 0;
+        if (land) { const a = clamp((intro - 0.15 - i * 0.2) / 0.42), q = a * a; y -= (1 - q) * h * 1.05; roll = (1 - q) * (i % 2 ? 0.5 : -0.4); if (a >= 1) bob = Math.sin(clamp((intro - 0.57 - i * 0.2) / 0.25) * Math.PI) * 0.05; }
+        else alpha = smooth(0, 0.03, apart);
+        const W = l.w * k * (1 + bob), H = l.h * k * (1 - bob);
+        view.draw(l, x - W / 2, y - H / 2, W, H, { turn: [turn[0] * (1 + t * (i - 2) * 0.12), turn[1] + Math.sin(t * Math.PI) * 0.3 * (i - 2.5) / 2.5 + (land ? roll * 0.6 : 0), roll], alpha });
+        spot[LAYERS[i]] = { l: x - W / 2, r: x + W / 2, y };
+      });
+    }
+    // the finished potato covers its layers at both ends of the trick
+    const solid = land ? smooth(DROP - 0.16, DROP, intro) : 1 - smooth(0.02, 0.16, apart);
+    if (line > 0.98) {
+      const e = 1 - (1 - cur.t) ** 3, one = (n, dx, spin, alpha) => { const f = sizes[n]; if (!f) return false; const k = s * SIZE[n]; view.draw(f, cx - f.w * k / 2 + dx, foot - f.h * k, f.w * k, f.h * k, { turn: [turn[0] + spin, turn[1], 0], alpha }); return true; };
+      if (old && cur.t < 1) one(old, -e * w * 0.16, -0.9 * e, 1 - smooth(0.1, 0.75, e));
+      if (!one(cur.name, (1 - e) * w * 0.16, 0.9 * (1 - e), smooth(0.1, 0.8, e)) && !(old && cur.t < 1)) one('famous', 0, 0, 1);
+    } else { const squash = land ? 0 : lift; view.draw(whole, cx - whole.w * s * (1 + squash) / 2, foot - whole.h * s * (1 - squash), whole.w * s * (1 + squash), whole.h * s * (1 - squash), { turn, alpha: solid }); }
 
     // page parts that follow the potato
     const h0 = 1 - smooth(0.03, 0.12, p);
-    hero.style.opacity = h0; hero.inert = h0 < 0.4; title.style.transform = `translateY(${-p * h * 1.1 + (intro > 0 ? 0 : 0)}px)`;
+    hero.style.opacity = h0; hero.inert = h0 < 0.4; title.style.transform = `translateY(${-p * h * 1.1}px)`;
     pin.style.setProperty('--tin-k', smooth(0.6, 0.7, p)); wall.style.opacity = line; chooser.style.opacity = smooth(0.68, 0.78, p); chooser.inert = p < 0.72;
     if (fog) $('#smoke1').style.opacity = 1 - smooth(0.5, 0.62, p);
     pin.style.setProperty('--floor', floor + 'px');
-    $$('li', wall).forEach(li => { const f = pick?.frames.find(f => f.name === li.dataset.size + '-pork'); li.style.setProperty('--h', (f ? f.h : shut.h) * s2 * SIZE[li.dataset.size] + 'px'); });
-    const show = smooth(0.8, 1, apart) * (p < 0.6 ? 1 : 0), spots = wide.at;
+    $$('li', wall).forEach(li => { const n = li.dataset.size; li.style.setProperty('--h', (sizes[n] ?? whole).h * s2 * SIZE[n] + 'px'); });
     // labels keep their distance from each other
-    const ys = tags.map(t => at[1] + spots[t.dataset.layer][1] * open.h * at[2]), step = tall ? 1 : 2;
+    const show = smooth(0.8, 1, apart) * (p < 0.6 ? 1 : 0), ys = tags.map(t => spot[t.dataset.layer]?.y ?? 0), step = tall ? 1 : 2;
     if (show > 0.01) for (let i = tags.length - 1 - step; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + step] - (tags[i].offsetHeight + tags[i + step].offsetHeight) / 2 - 8);
+    const L = Math.min(...Object.values(spot).map(o => o.l)), R = Math.max(...Object.values(spot).map(o => o.r));
     tags.forEach((t, i) => {
       t.style.opacity = show; if (show < 0.01) return;
-      const [u] = spots[t.dataset.layer], left = !tall && i % 2 === 1, x = at[0] + u * open.w * at[2], y = ys[i];
-      const reach = wide.w * at[2] / 2, mid = at[0] + (wide.x + wide.w / 2) * at[2], edge = tall ? w * 0.72 : mid + (left ? -1 : 1) * (reach + w * 0.05);
-      const from = left ? mid - reach * 0.62 : Math.max(x, mid + reach * 0.5);
-      t.classList.toggle('left', left); t.style.transform = `translate(${edge}px, calc(${y}px - 50%))`; t.style.setProperty('--line', Math.max(0, Math.abs(edge - from) - 10) + 'px');
+      const o = spot[t.dataset.layer], left = !tall && i % 2 === 1, edge = tall ? w * 0.72 : left ? Math.max(L - w * 0.03, t.offsetWidth + 20) : Math.min(R + w * 0.03, w - t.offsetWidth - 20);
+      t.classList.toggle('left', left); t.style.transform = `translate(${edge}px, calc(${ys[i]}px - 50%))`; t.style.setProperty('--line', Math.max(0, Math.abs(edge - (left ? o.l : o.r)) - 14) + 'px');
     });
   };
 
-  // spin it with a finger or the mouse
-  pin.addEventListener('pointerdown', e => { if (p < 0.05 && !e.target.closest('a,button,label')) { grab = e.clientX; spin = 0; pin.classList.add('grab'); } });
-  addEventListener('pointermove', e => { if (grab === null) return; const d = (e.clientX - grab) / board.w * 26; grab = e.clientX; angle += d; spin = d * 40; board.dirty = true; }, { passive: true });
+  // turn it with a finger or the mouse; it swings back by itself
+  pin.addEventListener('pointerdown', e => { if (!e.target.closest('a,button,label')) { grab = [e.clientX, e.clientY]; pin.classList.add('grab'); } });
+  addEventListener('pointermove', e => { if (!grab) return; yaw = clamp(yaw + (e.clientX - grab[0]) / view.w * 1.6, -0.5, 0.5); tilt = clamp(tilt - (e.clientY - grab[1]) / view.h * 0.6, -0.2, 0.2); grab = [e.clientX, e.clientY]; pull = 0; view.dirty = true; }, { passive: true });
   const drop = () => { grab = null; pin.classList.remove('grab'); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
-  // pick a size and a meat
+  // pick a size
   const form = $('#pick'), put = () => {
-    const size = form.elements.size.value, meat = form.elements.meat.value, it = data.potatoes[size], name = `${size}-${meat}`;
-    $('#price').textContent = '$' + it.price; $('#about').textContent = it.text;
-    $$('li', wall).forEach(li => li.classList.toggle('on', li.dataset.size === size));
-    if (name !== cur.name) { old = cur; cur = { name, t: still ? 1 : 0 }; board.dirty = true; }
+    const size = form.elements.size.value, it = data.potatoes[size];
+    $('#price').textContent = '$' + it.price; $('#about').textContent = it.text; $$('li', wall).forEach(li => li.classList.toggle('on', li.dataset.size === size));
+    if (size !== cur.name) { old = cur.name; cur = { name: size, t: still ? 1 : 0 }; view.dirty = true; }
   };
   form.addEventListener('change', put); put();
 
-  if (intro) { for (let i = open.last; i > open.last - 6; i--) open.load(i); }
   parts.push({ tick(dt) {
     const to = progress(stage), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
-    if (intro > 0) {
-      wait += dt; if (wait > 0.35) intro = Math.max(0, intro - dt * lerp(0.75, 2.1, 1 - intro)); board.dirty = true;
-      if (intro === 0) { title.classList.add('thud'); fog && fog.puff(); }
-    }
-    if (cur.t < 1) { cur.t = Math.min(1, cur.t + dt * 1.9); board.dirty = true; }
-    if (grab === null && angle) {
-      const n = turn?.frames.length ?? 36;
-      if (p > 0.03) { const home = Math.round(angle / n) * n; angle += (home - angle) * (1 - Math.exp(-dt * 10)); if (Math.abs(home - angle) < 0.3) angle = 0; spin = 0; board.dirty = true; }
-      else if (Math.abs(spin) > 0.2) { angle += spin * dt; spin *= Math.exp(-dt * 2.4); board.dirty = true; }
-    }
-    if (p !== was || board.dirty) { board.dirty = false; draw(); }
+    if (!on.on && p === was) return;
+    if (intro < DROP) { intro += dt; if (p > 0.03) intro = DROP; if (intro >= DROP) { lift = 0.05; title.classList.add('thud'); fog && fog.puff(); } }
+    else if (lift) { pull += (-lift * 420 - pull * 17) * dt; lift += pull * dt; if (Math.abs(lift) + Math.abs(pull) < 0.002) lift = pull = 0; }
+    if (cur.t < 1) cur.t = Math.min(1, cur.t + dt * 1.7);
+    if (!grab) { const k = Math.exp(-dt * 3.2); yaw = Math.abs(yaw) < 1e-3 ? 0 : yaw * k; tilt = Math.abs(tilt) < 1e-3 ? 0 : tilt * k; }
+    if (!still || p !== was || view.dirty) { view.dirty = false; draw(); }
   } });
 }
 
-/* ---------- a film that follows the scroll ---------- */
-async function scrub(name, box, canvas, fitTo, after, zoom) {
-  const film = await openFilm(name, keep), board = new Board(canvas); let p = progress(box);
-  await film.load(0); film.onload = () => { board.dirty = true; };
-  const l = Math.min(...film.frames.map(f => f.x)), t = Math.min(...film.frames.map(f => f.y)), r = Math.max(...film.frames.map(f => f.x + f.w)), b = Math.max(...film.frames.map(f => f.y + f.h));
-  const end = film.frames[film.last];
+/* ---------- the Smoke Stack builds itself as you scroll ---------- */
+const layers = $$('.layers li');
+async function stackStart() {
+  if (!still) { const f = smoke($('#smoke2'), { strength: 0.3, color: [0.9, 0.78, 0.68] }); f && parts.push(f); }
+  const view = scene($('#stack')), box = $('.stack-pin'), on = seen(box), all = await Promise.all(['base', 'brisket', 'cheese2', 'slaw', 'pork', 'cheese1', 'bun'].map(n => view.load('stack-' + n))); let p = progress(box);
+  const x0 = Math.min(...all.map(l => l.x)), x1 = Math.max(...all.map(l => l.x + l.w)), y0 = Math.min(...all.map(l => l.y)), y1 = Math.max(...all.map(l => l.y + l.h)), W = x1 - x0, H = y1 - y0, GAP = H * 0.17;
   parts.push({ tick(dt) {
     const to = progress(box), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
-    if (p === was && !board.dirty) return; board.dirty = false;
-    // frame everything while it is apart, then move in on the finished dish
-    const k = fitTo(p) * film.last, e = zoom ? smooth(0, 1, k / film.last) : 0, L = lerp(l, end.x - end.w * 0.05, e), R = lerp(r, end.x + end.w * 1.05, e), T = lerp(t, end.y - end.h * 0.08, e), B = lerp(b, end.y + end.h * 1.08, e);
-    const s = Math.min(board.w / (R - L), board.h / (B - T)) * 0.98, x = board.w / 2 - (L + R) / 2 * s, y = board.h / 2 - (T + B) / 2 * s;
-    board.clear(); film.draw(board.ctx, k, x, y, s); after?.(film.frames[Math.round(k)], u => [x + u[0] * film.w * s, y + u[1] * film.h * s], p);
+    if ((!on.on && p === was) || (still && p === was && !view.dirty)) return; view.dirty = false;
+    // everything floats apart, then lands from the bottom up while the camera moves in
+    const q = clamp(p / 0.86), t = all.map((_, i) => i ? smooth(i * 0.1, i * 0.1 + 0.32, q) : 1), up = all.map((_, i) => { let y = 0; for (let k = 1; k <= i; k++) y += GAP * (1 - t[k]); return y; });
+    const high = H + up[6], s = Math.min(view.w * 0.9 / W, view.h * 0.95 / high), left = view.w / 2 - W * s / 2, top = view.h / 2 - high * s / 2; view.clear();
+    all.forEach((l, i) => view.draw(l, left + (l.x - x0) * s, top + (l.y - y0 + up[6] - up[i]) * s, l.w * s, l.h * s, { turn: [lean.x * 0.17, -lean.y * 0.07 + (1 - t[i]) * 0.16, (1 - t[i]) * (i % 2 ? 0.05 : -0.05)], pivot: t[i] === 1 ? [view.w / 2, top + (H / 2 + up[6]) * s] : undefined }));
+    layers.forEach((li, i, a) => li.classList.toggle('on', t[a.length - i] > 0.9));
   } });
 }
 
-const layers = $$('.layers li');
-const stackStart = () => {
-  if (!still) { const f = smoke($('#smoke2'), { strength: 0.3, color: [0.9, 0.78, 0.68] }); f && parts.push(f); }
-  return scrub('stack', $('.stack-pin'), $('#stack'), p => clamp(p / 0.82), (_, __, p) => layers.forEach((li, i, a) => li.classList.toggle('on', p > 0.1 + (a.length - 1 - i) * 0.12)), true);
-};
-const trayStart = () => {
-  const ring = $('.ring'), buttons = $$('.picks button'); let on = null, map = null, fr = null;
-  const show = () => { buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.spot === on)); ring.classList.toggle('on', !!on); if (on && fr) { const [x, y] = map(fr.at[on]); ring.style.transform = `translate(${x}px, ${y}px)`; } };
-  const choose = s => { on = s; show(); };
-  buttons.forEach(b => { b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') choose(b.dataset.spot); }); b.addEventListener('focus', () => choose(b.dataset.spot)); b.addEventListener('click', () => choose(b.dataset.spot)); });
-  $('#tray').addEventListener('pointerdown', e => { if (!fr) return; const c = $('#tray').getBoundingClientRect(); let best = null, d = 1e9; buttons.forEach(b => { const [x, y] = map(fr.at[b.dataset.spot]), q = Math.hypot(x - e.clientX + c.left, y - e.clientY + c.top); if (q < d) { d = q; best = b.dataset.spot; } }); choose(best); });
-  return scrub('tray', $('.tray'), $('#tray'), p => p, (f, m) => { fr = f; map = m; show(); });
-};
+/* ---------- the tray: scroll past the dishes, or point at one ---------- */
+async function trayStart() {
+  const box = $('.tray'), buttons = $$('.picks button'), names = buttons.map(b => b.dataset.spot), view = scene($('#tray')), on = seen(box);
+  const [tray, shade, ...dishes] = await Promise.all(['tray', 'shadow', ...names.map(n => 'tray-' + n)].map(n => view.load(n))), up = names.map(() => 0);
+  let p = progress(box), pick = null, auto = null, map = null;
+  const choose = n => { pick = n; view.dirty = true; buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.spot === n)); };
+  buttons.forEach(b => { const go = () => choose(b.dataset.spot); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
+  view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); choose(names[d.indexOf(Math.min(...d))]); });
+  parts.push({ tick(dt) {
+    const to = progress(box), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
+    if ((!on.on && p === was) || (still && p === was && !view.dirty)) return; view.dirty = false;
+    const i = Math.floor((p - 0.26) / 0.66 * names.length), now = i >= 0 && i < names.length ? names[i] : null; if (now !== auto) { auto = now; choose(now); }
+    const e = still ? 1 : smooth(-0.05, 0.24, p), full = [view.w / 2, view.h / 2], s = Math.min(view.w / tray.w, view.h / tray.h) * lerp(0.82, 0.99, e), ox = full[0] - tray.w * s / 2 - tray.x * s, oy = full[1] - tray.h * s / 2 - tray.y * s;
+    map = o => [ox + o.x * s, oy + o.y * s, s]; const turn = [lean.x * 0.1 + (1 - e) * 0.35, -lean.y * 0.06 - (1 - e) * 0.75, (1 - e) * -0.06], any = Math.max(...up), rest = 1 - any * 0.42;
+    names.forEach((n, k) => { const d = (n === pick ? 1 : 0) - up[k]; up[k] += d * (still ? 1 : 1 - Math.exp(-dt * 8)); });
+    view.clear(); const o = { turn, pivot: full }; view.draw(tray, ...map(tray).slice(0, 2), tray.w * s, tray.h * s, { ...o, dim: rest });
+    dishes.map((d, k) => [d, up[k]]).filter(d => d[1] > 0.01).sort((a, b) => a[1] - b[1]).forEach(([d, u]) => {
+      const [x, y] = map(d), g = 1 + 0.13 * u, w = d.w * s * g, h = d.h * s * g, X = x + d.w * s / 2, Y = y + d.h * s / 2;
+      view.draw(shade, X - w * 0.68, Y - h * 0.45, w * 1.36, h * 1.25, { ...o, alpha: u * 1.0 }); view.draw(d, X - w / 2, Y - h / 2 - 12 * u, w, h, { ...o, lift: 26 * u, base: 0.08, dim: lerp(rest, 1.05, u) });
+    });
+  } });
+}
 
 /* ---------- catering ---------- */
 let crowd = null;
@@ -158,14 +175,14 @@ const guests = () => { const v = 10 * Math.pow(150, range.value / 100); return v
 const count = () => { const n = guests(), s = n.toLocaleString('en-US'); out.textContent = s; call.textContent = `Call about ${s} people`; range.setAttribute('aria-valuetext', `${n} people`); range.style.setProperty('--v', range.value + '%'); crowd?.set(n); };
 range.addEventListener('input', count); count();
 const crowdStart = async () => {
-  const film = await openFilm('crowd', 8), img = new Image(); img.src = data.cloth; await img.decode();
-  crowd = new Crowd($('#crowd'), img, film, still); const ui = $('.cater-ui');
+  const img = new Image(); img.src = data.cloth; await img.decode();
+  crowd = new Crowd($('#crowd'), img, await photo('famous'), still); const ui = $('.cater-ui');
   crowd.pad = () => phone.matches ? 0 : clamp((ui.offsetHeight + 40) / crowd.board.h, 0, 0.45);
   crowd.set(guests()); let on = false; new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe($('#crowd')); parts.push({ tick(dt) { if (on) crowd.tick(dt); } });
 };
 
 const off = why => e => { console.warn(why, e); };
-if (window.createImageBitmap && window.ResizeObserver) {
+if (window.ResizeObserver) {
   potato().catch(e => { off('potato')(e); root.classList.remove('live'); });
   near($('.tray'), () => trayStart().catch(off('tray'))); near($('.stack'), () => stackStart().catch(off('stack'))); near($('.catering'), () => crowdStart().catch(off('crowd')));
 }
