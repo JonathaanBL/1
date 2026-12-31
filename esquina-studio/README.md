@@ -20,7 +20,7 @@ La escena 3D solo se carga en equipos con tarjeta gráfica. Los demás, y quien 
 
 ## Trabajos
 
-Los clips son `media/real-*.mp4`. La tarjeta de Paloma está en las tres páginas dentro de un comentario: se muestra cuando su web nueva esté publicada (y el texto pasa de "Dos negocios" a "Tres").
+Los clips son `media/real-*.mp4`: Drako's Sushi, Lopetegui's Garage y Paloma. Si una de esas webs cambia de portada, hay que volver a grabar su clip.
 
 ## Cambiar la escena 3D
 
