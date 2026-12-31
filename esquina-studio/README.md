@@ -13,6 +13,15 @@ La web de esquinastudio.com: una esquina de noche en 3D donde el visitante escri
 
 La escena 3D solo se carga en equipos con tarjeta gráfica. Los demás, y quien pidió menos movimiento, ven la misma esquina en una foto, también con su nombre.
 
+## Cada visitante ve solo los precios de su país
+
+- `/` es Chile (CLP). Quien la abre con el reloj de Nueva York pasa solo a `/ny/` (español) o `/en/` (inglés).
+- Para quedarse en Chile desde Nueva York: `https://esquinastudio.com/?pais=cl`. El pie de cada página tiene el enlace al otro país.
+
+## Trabajos
+
+Los clips son `media/real-*.mp4`. La tarjeta de Paloma está en las tres páginas dentro de un comentario: se muestra cuando su web nueva esté publicada (y el texto pasa de "Dos negocios" a "Tres").
+
 ## Cambiar la escena 3D
 
     npm install three esbuild
