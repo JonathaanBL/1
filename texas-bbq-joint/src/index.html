@@ -59,7 +59,7 @@
         <li class="tag" data-layer="potato">One-pound potato</li>
       </ul>
 
-      <div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the potato animation"></div>
+      <button type="button" class="player" data-name="the potato animation"></button>
 
       <div class="chooser">
         <h2>Pick your outlaw</h2>
@@ -98,7 +98,7 @@
       </div>
       <div class="tray-view">
         <canvas id="tray" role="img" aria-label="A tray of ribs, sliced brisket, pulled pork, mac and cheese, baked beans and cornbread"></canvas>
-        <div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the dishes"></div>
+        <button type="button" class="player" data-name="the tray animation"></button>
       </div>
     </div>
   </section>
@@ -117,7 +117,7 @@
     <div class="stack-pin">
       <div class="stack-in">
         <canvas class="smoke" id="smoke2" aria-hidden="true"></canvas>
-        <div class="stack-view"><canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself layer by layer"></canvas><div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the sandwich animation"></div></div>
+        <div class="stack-view"><canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself layer by layer"></canvas><button type="button" class="player" data-name="the sandwich animation"></button></div>
         <div class="stack-text">
           <h2 id="stack-h">The Smoke Stack</h2>
           <ol class="layers" reversed>

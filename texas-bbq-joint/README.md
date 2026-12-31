@@ -45,7 +45,7 @@ Las zonas donde se separan las capas y los platos están anotadas dentro de esos
 
 ## Las animaciones
 
-La papa, la bandeja y el sándwich corren solos al aparecer en pantalla, como un video. Cada uno tiene botón de pausa y una barra para adelantar o regresar (`player()` en `src/js/main.js`). No hay que bajar la página para que avancen.
+La papa, la bandeja y el sándwich corren solos al aparecer en pantalla, como un video. Se repiten solos y cada uno tiene un botón chico de pausa en la esquina; el aro muestra cuánto falta (`player()` en `src/js/main.js`). No hay que bajar la página para que avancen.
 
 ## Formulario de catering
 

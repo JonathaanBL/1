@@ -32,18 +32,20 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { lean.mou
 if (!still) parts.push({ tick(dt) {
   lean.t += dt; const k = 1 - Math.exp(-dt * 4), x = lean.mouse ? lean.tx : Math.sin(lean.t * 0.8) * 0.75, y = lean.mouse ? lean.ty : Math.cos(lean.t * 0.62) * 0.5; lean.x += (x - lean.x) * k; lean.y += (y - lean.y) * k;
 } });
-/* ---------- each animation plays by itself, like a video: pause it, drag it, watch it again ---------- */
-function player(el, watch, length) {
-  const button = $('button', el), bar = $('input', el); let seen_ = false, held = still, words = '';
-  const f = { t: still ? length : 0, length, playing: false, dirty: true, away: false,
-    paint() { const w = f.playing ? 'Pause' : f.t >= length ? 'Watch again' : 'Play'; if (w !== words) { words = w; button.textContent = w; el.classList.toggle('playing', f.playing); } const v = f.t / length * 100; bar.value = v; bar.style.setProperty('--v', v + '%'); },
-    pause() { held = true; f.playing = false; f.paint(); },
+/* ---------- each animation plays by itself, over and over, with a small pause button in its corner ----------
+   length: seconds. loop: where it goes back to, on a frame identical to the last one. calm: the frame shown to people who asked for less motion. */
+function player(button, watch, { length, loop = 0, calm }) {
+  let seen_ = false, held = still, shown = null;
+  const f = { t: still ? calm : 0, playing: false, dirty: true, away: false, wait: 0, name: button.dataset.name,
     // starts when it comes into view and waits when it leaves
-    tick(dt) { const go = seen_ && !f.away && !held && f.t < length; if (go !== f.playing) f.playing = go; if (go) { f.t = Math.min(length, f.t + dt); f.dirty = true; if (f.t >= length) f.playing = false; } f.paint(); } };
-  button.addEventListener('click', () => { if (f.playing) return f.pause(); if (f.t >= length) f.t = 0; held = false; f.dirty = true; });
-  bar.addEventListener('input', () => { f.t = bar.value / 100 * length; f.dirty = true; f.pause(); });
-  bar.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); f.t = clamp(f.t + d * 0.5, 0, length); f.dirty = true; f.pause(); });
-  new IntersectionObserver(e => { seen_ = e[e.length - 1].isIntersecting; }, { threshold: 0.4 }).observe(watch); f.paint(); return f;
+    tick(dt) {
+      f.playing = seen_ && !f.away && !held;
+      if (f.playing) { if (f.wait > 0) f.wait -= dt; else { f.t += dt; if (f.t >= length) f.t += loop - length; f.dirty = true; } }
+      if (shown !== held) { shown = held; button.setAttribute('aria-label', `${held ? 'Play' : 'Pause'} ${f.name}`); button.classList.toggle('held', held); }
+      button.style.setProperty('--v', clamp((f.t - loop) / (length - loop)) * 360 + 'deg');
+    } };
+  button.addEventListener('click', () => { held = !held; f.wait = 0; });
+  new IntersectionObserver(e => { seen_ = e[e.length - 1].isIntersecting; }, { threshold: 0.4 }).observe(watch); return f;
 }
 const seen = el => { const s = { on: false }; new IntersectionObserver(e => { s.on = e[e.length - 1].isIntersecting; }).observe(el); return s; };
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -63,14 +65,14 @@ async function potato() {
   const fog = still ? null : smoke($('#smoke1'), { strength: 0.3 }); if (fog) parts.push(fog);
   const sizes = { famous: whole }; for (const n of ['golden', 'monster']) near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {}));
   let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, was = 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
-  const DROP = 1.75, film = player($('.pin .player'), pin, 10.8); if (!still && !open) film.t = DROP; // seconds until the last layer lands
+  const DROP = 1.75, film = player($('.pin .player'), pin, { length: 12.6, loop: 1.8, calm: 2.3 }); if (!still && !open) film.t = DROP; // seconds until the last layer lands
 
   const strip = $('.proposal').offsetHeight; pin.style.setProperty('--strip', strip + 'px'); // the notice above the header pushes the first screen down
   let room = '', under = 0, over = 0; // the free space between the title and the address on a phone, measured once per screen size
   const draw = () => {
     const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; const y = pin.getBoundingClientRect().top; under = $('.facts').getBoundingClientRect().top - y; over = title.offsetTop + title.offsetHeight; }
     const intro = open ? film.t : 9, apart = open ? smooth(2.9, 4.8, film.t) * (1 - smooth(9, 10.7, film.t)) * (1 - smooth(0, 0.3, p)) : 0, line = smooth(0.08, 0.8, p);
-    const base = tall ? Math.min(h * 0.765, under - 16) : h - 82 - strip, free = h - strip - (tall ? 110 : 66);
+    const base = tall ? Math.min(h * 0.765, under - 16) : h - 46 - strip, free = h - strip - (tall ? 70 : 20);
     const panel = tall ? chooser.offsetHeight : 0, floor = tall ? h - panel - 18 : h * 0.8, turn = [lean.x * 0.2 + yaw, -lean.y * 0.1 + tilt, 0];
     // two places to stand: under the title, and on the line-up wall
     const s0 = Math.min((tall ? 1.0 : 0.56) * w / whole.w, tall ? (base - over * 0.94) / whole.h : h * 0.92 / whole.w), s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
@@ -149,12 +151,12 @@ async function potato() {
 const layers = $$('.layers li');
 async function stackStart() {
   if (!still) { const f = smoke($('#smoke2'), { strength: 0.3, color: [0.9, 0.78, 0.68] }); f && parts.push(f); }
-  const view = scene($('#stack')), box = $('.stack-in'), on = seen(box), film = player($('.stack .player'), $('.stack-view'), 6.4), all = await Promise.all(['base', 'brisket', 'cheese2', 'slaw', 'pork', 'cheese1', 'bun'].map(n => view.load('stack-' + n)));
+  const view = scene($('#stack')), box = $('.stack-in'), on = seen(box), film = player($('.stack .player'), $('.stack-view'), { length: 11.4, calm: 7 }), all = await Promise.all(['base', 'brisket', 'cheese2', 'slaw', 'pork', 'cheese1', 'bun'].map(n => view.load('stack-' + n)));
   const x0 = Math.min(...all.map(l => l.x)), x1 = Math.max(...all.map(l => l.x + l.w)), y0 = Math.min(...all.map(l => l.y)), y1 = Math.max(...all.map(l => l.y + l.h)), W = x1 - x0, H = y1 - y0, GAP = H * 0.17;
   parts.push({ tick(dt) {
     film.tick(dt); if (!on.on || (still && !view.dirty && !film.dirty)) return; view.dirty = film.dirty = false;
-    // everything floats apart, then lands from the bottom up while the camera moves in
-    const q = clamp((film.t - 0.5) / 5.3), t = all.map((_, i) => i ? smooth(i * 0.1, i * 0.1 + 0.32, q) : 1), up = all.map((_, i) => { let y = 0; for (let k = 1; k <= i; k++) y += GAP * (1 - t[k]); return y; });
+    // everything floats apart, lands from the bottom up while the camera moves in, and lifts off again
+    const q = clamp((film.t - 0.5) / 5.3) * (1 - smooth(9, 11.2, film.t)), t = all.map((_, i) => i ? smooth(i * 0.1, i * 0.1 + 0.32, q) : 1), up = all.map((_, i) => { let y = 0; for (let k = 1; k <= i; k++) y += GAP * (1 - t[k]); return y; });
     const high = H + up[6], s = Math.min(view.w * 0.9 / W, view.h * 0.95 / high), left = view.w / 2 - W * s / 2, top = view.h / 2 - high * s / 2; view.clear();
     all.forEach((l, i) => view.draw(l, left + (l.x - x0) * s, top + (l.y - y0 + up[6] - up[i]) * s, l.w * s, l.h * s, { turn: [lean.x * 0.17, -lean.y * 0.07 + (1 - t[i]) * 0.16, (1 - t[i]) * (i % 2 ? 0.05 : -0.05)], pivot: t[i] === 1 ? [view.w / 2, top + (H / 2 + up[6]) * s] : undefined }));
     layers.forEach((li, i, a) => li.classList.toggle('on', t[a.length - i] > 0.9));
@@ -163,12 +165,14 @@ async function stackStart() {
 
 /* ---------- the tray: it shows each dish, or point at one ---------- */
 async function trayStart() {
-  const box = $('.tray'), buttons = $$('.picks button'), names = buttons.map(b => b.dataset.spot), view = scene($('#tray')), on = seen(box), film = player($('.tray .player'), $('.tray-view'), 11.4);
+  const box = $('.tray'), buttons = $$('.picks button'), names = buttons.map(b => b.dataset.spot), view = scene($('#tray')), on = seen(box), film = player($('.tray .player'), $('.tray-view'), { length: 12.6, loop: 1.6, calm: 1.7 });
   const [tray, shade, ...dishes] = await Promise.all(['tray', 'shadow', ...names.map(n => 'tray-' + n)].map(n => view.load(n))), up = names.map(() => 0);
   let pick = null, auto = null, map = null;
   const choose = n => { pick = n; view.dirty = true; buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.spot === n)); };
-  buttons.forEach(b => { const go = () => { film.pause(); choose(b.dataset.spot); }; b.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && (film.playing || pick !== b.dataset.spot)) go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
-  view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); film.pause(); choose(names[d.indexOf(Math.min(...d))]); });
+  // A dish someone picks stays up for a while, then the tour goes on from there.
+  const visit = n => { film.t = 1.81 + names.indexOf(n) * 1.5; film.wait = 5; film.dirty = true; };
+  buttons.forEach(b => { const go = () => visit(b.dataset.spot); b.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
+  view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); visit(names[d.indexOf(Math.min(...d))]); });
   parts.push({ tick(dt) {
     film.tick(dt); if (!on.on || (still && !view.dirty && !film.dirty)) return; view.dirty = film.dirty = false;
     const i = Math.floor((film.t - 1.8) / 1.5), now = i >= 0 && i < names.length ? names[i] : null; if (now !== auto) { auto = now; choose(now); }
