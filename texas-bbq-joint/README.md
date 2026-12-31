@@ -22,6 +22,7 @@ npm run build
 | `src/js/main.js` | El movimiento de la página |
 | `tools/share.mjs` | Dibuja la imagen que sale al compartir el enlace y el ícono del celular |
 | `src/js/relief.js` | El motor que inclina las fotos en 3D |
+| `src/js/gpu.js` | Decide si el equipo dibuja en 3D o usa la versión ligera (sin tarjeta gráfica) |
 | `src/photos/` | Fotos reales del local (`storefront`, `outlaw`) |
 | `src/photos/food/` | La comida recortada por piezas, cada una con su mapa de profundidad (`-depth`) |
 | `src/img/` | Imagen de reserva, costillas del menú y mantel |
@@ -99,3 +100,7 @@ Celular en horizontal, 4K a 30 fps, con luz de ventana y sin flash. Para el humo
 9. En vertical: tres clips cortos para Instagram y TikTok.
 
 Pedir también: el logo original, el menú actual y permiso por escrito para usar nombre y fotos.
+
+## Notas de Google (Lighthouse)
+
+Sin tarjeta gráfica (como en los servidores de prueba) la página usa las mismas animaciones sin 3D. Si los cuadros van lentos, se aligera sola (`pace` en `main.js`). La nota de búsqueda sale baja mientras exista `noindex` en `src/index.html`: hay que quitarlo al publicar la página oficial, no antes.

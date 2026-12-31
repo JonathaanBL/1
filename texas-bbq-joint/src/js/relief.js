@@ -1,4 +1,5 @@
 // Shows cut-out photos in 3D: every photo has a depth map, so it turns like an object instead of a flat picture.
+import { gl3d } from './gpu.js';
 const VERT = `attribute vec2 g;uniform sampler2D d;uniform vec4 box;uniform vec2 res;uniform vec3 rot;uniform float thick,base;uniform vec3 piv;varying vec2 v;varying float s;
 void main(){v=g;float z=(texture2DLod(d,g,0.).r-base)*thick*box.z+piv.z;vec2 q=(g-.5)*box.zw+piv.xy;
 float cy=cos(rot.x),sy=sin(rot.x),cx=cos(rot.y),sx=sin(rot.y),cz=cos(rot.z),sz=sin(rot.z);
@@ -6,7 +7,14 @@ vec3 p=vec3(q.x*cy+z*sy,q.y,z*cy-q.x*sy);p=vec3(p.x,p.y*cx-p.z*sx,p.z*cx+p.y*sx)
 float k=1./(1.-p.z/(res.x*1.9+400.));vec2 o=(box.xy+box.zw*.5-piv.xy+p.xy*k)/res*2.-1.;s=p.z/max(box.z,1.);gl_Position=vec4(o.x,-o.y,0,1);}`;
 const FRAG = `precision mediump float;uniform sampler2D c;uniform float a,lit,dim;varying vec2 v;varying float s;
 void main(){vec4 t=texture2D(c,v);gl_FragColor=vec4(t.rgb*(1.+s*lit)*dim,t.a)*a;}`;
-const N = 72;
+const FINE = 72, COARSE = 20; // squares across each photo, on a normal device and on a slow one
+
+// On a slow device every scene draws fewer points and fewer pixels. See the pace check in main.js.
+const scenes = new Set(); let light = false;
+export const lighten = cap => { light = true; for (const s of scenes) { s.cap = cap; s.lighten?.(); s.fit(); } };
+// Photos reach the graphics card one per frame, so a batch of them never freezes the page.
+let line = Promise.resolve();
+const turn = () => (line = line.then(() => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); })));
 
 // The photos come from files on the server, or from inside the page when it is a single file.
 const list = JSON.parse(document.getElementById('food').textContent), known = {};
@@ -15,8 +23,8 @@ export const photo = async (name, deep) => { const k = name + !!deep; return { .
 
 export class Relief {
   constructor(el, cap = 2) {
-    this.el = el; this.cap = cap; this.pics = {}; this.dirty = true;
-    const gl = this.gl = el.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    this.el = el; this.cap = cap; this.pics = {}; this.dirty = true; scenes.add(this);
+    const gl = this.gl = gl3d(el, { alpha: true });
     if (!gl || !gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)) throw new Error('no 3D here');
     this.init();
     el.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
@@ -27,12 +35,16 @@ export class Relief {
     const gl = this.gl, sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.bindAttribLocation(pr, 0, 'g'); gl.linkProgram(pr); gl.useProgram(pr);
     this.u = Object.fromEntries(['c', 'd', 'box', 'res', 'rot', 'thick', 'base', 'piv', 'dim', 'a', 'lit'].map(k => [k, gl.getUniformLocation(pr, k)]));
-    const pts = new Float32Array((N + 1) * (N + 1) * 2), idx = new Uint16Array(N * N * 6); let i = 0, j = 0;
+    gl.enableVertexAttribArray(0); this.pts = gl.createBuffer(); this.idx = gl.createBuffer(); this.mesh(light ? COARSE : FINE);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(this.u.c, 0); gl.uniform1i(this.u.d, 1);
+  }
+  lighten() { if (!this.lost) this.mesh(COARSE); }
+  mesh(N) {
+    const gl = this.gl, pts = new Float32Array((N + 1) * (N + 1) * 2), idx = new Uint16Array(N * N * 6); let i = 0, j = 0;
     for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { pts[i++] = x / N; pts[i++] = y / N; }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = y * (N + 1) + x, b = a + N + 1; idx.set([a, b, a + 1, a + 1, b, b + 1], j); j += 6; }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); this.count = idx.length;
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(this.u.c, 0); gl.uniform1i(this.u.d, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.pts); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); this.count = idx.length;
   }
   fit() {
     this.w = this.el.clientWidth; this.h = this.el.clientHeight; const d = Math.min(devicePixelRatio || 1, this.cap);
@@ -49,7 +61,7 @@ export class Relief {
     const S = Math.min(this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE), Math.max(p.img.naturalWidth, p.img.naturalHeight) > 1100 && this.el.width > 1100 ? 2048 : 1024), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(p.img, 0, 0, S, S);
     this.gl.activeTexture(this.gl.TEXTURE0); p.c = this.tex(c, true); p.d = this.tex(p.deep, false);
   }
-  async load(name) { if (!this.pics[name]) { const p = await photo(name, true); this.upload(p); this.pics[name] = p; this.dirty = true; } return this.pics[name]; }
+  async load(name) { if (!this.pics[name]) { const p = await photo(name, true); await turn(); this.upload(p); this.pics[name] = p; this.dirty = true; } return this.pics[name]; }
   clear() { this.gl.clearColor(0, 0, 0, 0); this.gl.clear(this.gl.COLOR_BUFFER_BIT); this.gl.uniform2f(this.u.res, this.w, this.h); }
   // x, y, w, h in page pixels. turn: [left-right, up-down, roll] in radians. pivot: [x, y] to turn around. lift: towards you, in pixels.
   draw(p, x, y, w, h, { turn = [0, 0, 0], alpha = 1, pivot, lift = 0, base = 0.5, dim = 1 } = {}) {
@@ -62,7 +74,7 @@ export class Relief {
 
 // The same drawing without depth, for devices that can't do 3D. Also used for the catering table.
 export class Flat {
-  constructor(el, cap = 2) { this.el = el; this.cap = cap; this.pics = {}; this.dirty = true; this.ctx = el.getContext('2d'); new ResizeObserver(() => this.fit()).observe(el); this.fit(); }
+  constructor(el, cap = 2) { this.el = el; this.cap = cap; this.pics = {}; this.dirty = true; scenes.add(this); this.ctx = el.getContext('2d'); new ResizeObserver(() => this.fit()).observe(el); this.fit(); }
   fit() {
     this.w = this.el.clientWidth; this.h = this.el.clientHeight; const d = Math.min(devicePixelRatio || 1, this.cap);
     this.el.width = Math.round(this.w * d); this.el.height = Math.round(this.h * d); this.ctx.setTransform(d, 0, 0, d, 0, 0); this.ctx.imageSmoothingQuality = 'high'; this.dirty = true; this.onfit?.();

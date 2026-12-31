@@ -1,4 +1,4 @@
-import { scene, photo } from './relief.js';
+import { scene, photo, lighten } from './relief.js';
 import { smoke } from './smoke.js';
 import { Crowd } from './crowd.js';
 
@@ -9,7 +9,7 @@ const phone = matchMedia('(max-width:600px),(orientation:portrait) and (max-widt
 const data = JSON.parse($('#data').textContent);
 const progress = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
 const parts = []; // everything that moves: { tick(dt) }
-const near = (el, go) => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: '150% 0px' }); o.observe(el); };
+const near = (el, go, margin = '80% 0px') => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: margin }); o.observe(el); };
 
 /* ---------- open now? always in Rochester time ---------- */
 {
@@ -70,7 +70,7 @@ async function potato() {
   // On a slow connection the finished potato is simply there, without waiting for its entrance.
   await Promise.race([got.catch(() => {}), pause(Math.max(0, 900 - performance.now() + t0))]);
   const fog = still ? null : smoke($('#smoke1'), { strength: 0.3 }); if (fog) parts.push(fog);
-  const sizes = { famous: whole }; for (const n of ['golden', 'monster']) got.catch(() => {}).then(() => near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {})));
+  const sizes = { famous: whole }; for (const n of ['golden', 'monster']) near($('.jump'), () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {}), '-5% 0px'); // the other sizes load once someone starts scrolling
   let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, was = 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
   const DROP = 1.75, film = player($('.pin .player'), pin, { length: 12.6, loop: 1.8, calm: 2.3 }); if (!still && !open) film.t = DROP; // seconds until the last layer lands
 
@@ -221,8 +221,12 @@ if (window.ResizeObserver) {
   near($('.tray'), () => trayStart().catch(off('tray'))); near($('.stack'), () => stackStart().catch(off('stack'))); near($('.catering'), () => crowdStart().catch(off('crowd')));
 }
 
-let last = performance.now();
-const loop = t => { const dt = Math.min(0.05, (t - last) / 1000); last = t; for (const x of parts) x.tick(dt); requestAnimationFrame(loop); };
+// Pace check: when half of the recent frames are slower than 22 a second, the page asks for less.
+// First the smoke goes and the photos get lighter; if that is not enough, it also draws less often.
+let last = performance.now(), slow = 0, skip = 0, late = []; const LIGHT = [() => { for (const c of $$('.smoke')) c.hidden = true; lighten(1.5); }, () => { lighten(1.25); skip = 66; }];
+const pace = ms => { if (slow >= LIGHT.length || ms > 1500) return; late.push(ms); if (late.length < 25) return; const mid = [...late].sort((a, b) => a - b)[12]; late = []; if (mid > 45) LIGHT[slow++](); };
+document.addEventListener('visibilitychange', () => { late = []; last = performance.now(); });
+const loop = t => { if (skip && t - last < skip) return requestAnimationFrame(loop); pace(t - last); const dt = Math.min(skip ? 0.1 : 0.05, (t - last) / 1000); last = t; for (const x of parts) x.tick(dt); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
 
 /* ---------- the neon in the window flickers on ---------- */

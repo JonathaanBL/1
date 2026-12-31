@@ -1,4 +1,5 @@
 // Wood smoke: one small shader. It drifts up, and the pointer pushes it around.
+import { gl3d } from './gpu.js';
 const FRAG = `precision mediump float;uniform vec2 r;uniform float t,a;uniform vec3 m,c;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -9,7 +10,7 @@ vec2 q=vec2(f(p+vec2(0,-t*.16)),f(p+vec2(5.2,1.3-t*.13)));float v=f(p+1.9*q+vec2
 v=smoothstep(.42,.9,v)*(.35+.65*smoothstep(1.05,.1,u.y))*smoothstep(0.,.22,u.y+.06);gl_FragColor=vec4(c*v*a,v*a);}`;
 
 export function smoke(canvas, { color = [0.95, 0.9, 0.84], strength = 0.5 } = {}) {
-  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
+  const gl = gl3d(canvas, { powerPreference: 'low-power' }); if (!gl) { canvas.hidden = true; return null; }
   const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
@@ -20,5 +21,5 @@ export function smoke(canvas, { color = [0.95, 0.9, 0.84], strength = 0.5 } = {}
   new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe(canvas);
   canvas.parentElement.addEventListener('pointermove', e => { const b = canvas.getBoundingClientRect(); m[0] = (e.clientX - b.left) / b.width; m[1] = 1 - (e.clientY - b.top) / b.height; push = 1; }, { passive: true });
   gl.uniform3fv(U.c, color);
-  return { puff() { this.extra = 1; }, extra: 0, tick(dt) { if (!on) return; t += dt * (1 + this.extra * 3); this.extra *= 0.97; push *= 0.965; m[2] += (push - m[2]) * 0.08; gl.uniform2f(U.r, canvas.width, canvas.height); gl.uniform1f(U.t, t); gl.uniform1f(U.a, strength * (1 + this.extra * 0.7)); gl.uniform3fv(U.m, m); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+  return { puff() { this.extra = 1; }, extra: 0, tick(dt) { if (!on || canvas.hidden) return; t += dt * (1 + this.extra * 3); this.extra *= 0.97; push *= 0.965; m[2] += (push - m[2]) * 0.08; gl.uniform2f(U.r, canvas.width, canvas.height); gl.uniform1f(U.t, t); gl.uniform1f(U.a, strength * (1 + this.extra * 0.7)); gl.uniform3fv(U.m, m); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
 }
