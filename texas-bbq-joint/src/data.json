@@ -1,0 +1,24 @@
+{
+  "site": "https://jonathaanbl.github.io/1/m/texas-bbq-joint/",
+  "order": "https://bbqrochester.com/order/texas-bar-b-q-joint-122-s-union-st",
+  "orderShack": "https://bbqrochester.com/order/outlaw-potato-shack-3160-w-ridge-rd",
+  "hours": [[13, 20], [11, 20], [11, 20], [11, 20], [11, 20], [11, 21], [12, 21]],
+  "potatoes": {
+    "famous": { "name": "Famous Outlaw", "price": "16", "text": "A Texas-size one-pound potato with butter, cheese, sour cream, bacon and your choice of meat." },
+    "golden": { "name": "Golden Outlaw", "price": "18", "text": "The Famous Outlaw, buried in mac and cheese before the meat goes on." },
+    "monster": { "name": "Monster Outlaw", "price": "23", "text": "A bigger potato with double everything on the Famous, and double the meat." }
+  },
+  "photos": [
+    { "file": "storefront.webp", "w": 1344, "h": 1700, "alt": "The brick storefront on South Union Street, with a Lone Star on the red door and a stone cowboy boot on the sidewalk", "credit": "Photo: Bruce Johnson, Google Maps" },
+    { "file": "outlaw.webp", "w": 1800, "h": 1013, "alt": "An Outlaw potato in a takeout box, buried in grated cheese with sour cream, bacon, barbecue meat and parsley", "credit": "Photo: the restaurant, Google Maps" }
+  ],
+  "menu": [
+    { "title": "Outlaw potatoes", "note": "Your choice of meat on every one", "items": [["Famous Outlaw", "Butter, cheese, sour cream, bacon", "16"], ["Golden Outlaw", "The Famous plus mac and cheese", "18"], ["Monster Outlaw", "Double the fillings, double the meat", "23"]] },
+    { "title": "Platters", "note": "With two sides and cornbread", "items": [["The Wrangler", "One meat", "17"], ["The Cattle Drive", "Two meats", "23"], ["The Round-Up", "Three meats", "29"]] },
+    { "title": "Baby back ribs", "note": "Smoked and seasoned", "items": [["Half rack", "", "15"], ["Full rack", "", "30"]] },
+    { "title": "Sandwiches", "items": [["Smoke Stack", "Brisket, slaw, pulled pork, cheddar", "13.75"], ["Sliced brisket", "", "12.75"], ["Chopped brisket", "", "10"], ["Pulled pork", "", "10"], ["BBQ chicken", "", "10"], ["Crispy chicken", "", "10"]] },
+    { "title": "Bowls", "note": "A double portion, toppings and a meat", "items": [["sMAK N Cheez", "Built on mac and cheese", "16"], ["sMASH Bowl", "Built on mashed potatoes", "16"], ["Country Fried sMASH Bowl", "Mashed potatoes, corn, bacon, jalapeños, country fried steak or crispy chicken, gravy", "17"]] },
+    { "title": "Sides", "items": [["Mac and cheese", "", "5"], ["Baked beans", "", "5"], ["Coleslaw", "", "5"], ["Potato salad", "", "5"], ["French fries", "", "5"], ["Fried okra", "", "5"], ["Blaz’n Corn", "Cajun seasoning", "5"], ["Fried pickles", "", "6.50"], ["Fried shrimp", "", "6.50"], ["Any four sides", "", "17"]] },
+    { "title": "Feed the crew", "items": [["Mega Wings and Ribs Pack", "2 full racks, 2 dozen wings, 6 sides, 6 cornbread, a jar of BBQ sauce", "115"], ["Family Meal Deal", "Half rack, half chicken, 1 lb of meat, 4 sides, 4 cornbread, a jar of BBQ sauce", ""]] }
+  ]
+}
