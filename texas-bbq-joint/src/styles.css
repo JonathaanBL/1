@@ -51,6 +51,7 @@ h1{text-align:center;line-height:.8;letter-spacing:-.045em;white-space:nowrap}
 .facts p{display:grid;gap:2px;max-width:200px;align-content:end}.facts strong{font-weight:750}.facts .right{text-align:right}
 #potato,.smoke{position:absolute;inset:0;pointer-events:none}
 .poster{display:block;width:min(720px,92vw);height:auto;margin:-4vw auto 0;position:relative}.live .poster{display:none}
+.smoke{-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
 html:not(.live) :is(#potato,.smoke,.tags,.wall,.tray-view,#stack){display:none}
 .tags{position:absolute;inset:0;pointer-events:none}
 .tag{position:absolute;left:0;top:0;opacity:0;font-family:var(--slab);font-size:clamp(17px,2vw,31px);line-height:1.1;white-space:nowrap}
