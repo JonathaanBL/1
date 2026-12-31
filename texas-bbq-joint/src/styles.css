@@ -3,7 +3,7 @@
 :root{
   --red:#b3241c; --red-deep:#8f1710; --tin:#e6e8e3; --bar:#260d08; --cheddar:#f7b21c; --ink:#260d08;
   --slab:'Ultra','Rockwell Extra Bold','Rockwell',serif; --sans:'Franklin','Libre Franklin','Franklin Gothic Medium',Arial,sans-serif;
-  --gut:max(5vw,18px,env(safe-area-inset-left)); --top:64px;
+  --gut:max(5vw,18px,env(safe-area-inset-left)); --top:64px; --pin:calc(100svh - var(--top));
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:var(--top);-webkit-text-size-adjust:100%}
@@ -86,6 +86,23 @@ label input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
 .meats,.lead,#about{text-wrap:pretty}.meats{font-weight:600}
 .deal{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;min-height:88px}
 #price{font-size:clamp(50px,6.4vw,96px);color:var(--red);letter-spacing:-.04em}
+
+/* ---- the kitchen video ---- */
+.pit{--pin:calc(100svh - var(--top));position:relative;background:var(--bar);color:var(--tin)}
+.pit-pin{position:relative;height:var(--pin);overflow:hidden;background:var(--bar)}
+#pit{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pit-pin::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 45%,rgb(24 7 3/.86));pointer-events:none}
+.pit .smoke{z-index:1;-webkit-mask-image:none;mask-image:none}
+.pit-text{position:absolute;z-index:2;left:var(--gut);right:calc(var(--gut) + 76px);bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 5vw}
+.pit h2{font-size:clamp(40px,6.4vw,104px);letter-spacing:-.04em;line-height:.9;max-width:9.5em}
+.shots{display:flex;gap:clamp(14px,2vw,30px)}
+.shots button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;font-size:18px;white-space:nowrap;border-bottom:3px solid transparent}
+.shots button[aria-pressed=true]{color:var(--cheddar);border-color:currentColor}.shots button:hover{border-color:currentColor}
+.shots button:focus-visible{outline:3px solid var(--tin);outline-offset:4px}
+.haze{position:absolute;inset:0;z-index:3;background:var(--tin);opacity:var(--haze,0);pointer-events:none}
+/* the tray waits behind the video: the smoke fills the screen, then clears and leaves it in sight */
+@media (prefers-reduced-motion:no-preference){.live .pit{z-index:1;background:none;height:calc(var(--pin) + 60svh);pointer-events:none}.live .pit-pin{position:sticky;top:var(--top);pointer-events:auto}
+.live .pit+.tray{position:relative;z-index:0;margin-top:calc(var(--pin)*-1)}.live .pit+.tray::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:60svh;background:var(--tin)}}
 
 /* ---- the tray ---- */
 .tray{background:var(--tin)}
@@ -200,6 +217,8 @@ footer h2{font-size:22px;letter-spacing:-.01em;margin-bottom:8px}footer p+p{marg
   .dock{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr .9fr 1.45fr 1.25fr;background:var(--bar);color:var(--tin);padding-bottom:env(safe-area-inset-bottom)}
   .dock a{display:grid;place-items:center;min-height:64px;font-weight:750;font-size:16px;text-decoration:none}.dock .go{background:var(--cheddar);color:var(--ink)}
   .live :is(.pin,.stack-in,.tray-pin){height:calc(100svh - var(--top) - 64px)}
+  :root{--pin:calc(100svh - var(--top) - 64px)}.pit{--pin:calc(100svh - var(--top) - 64px)}#pit{height:min(100%,125vw)}.pit-pin::after{background:linear-gradient(transparent 38%,var(--bar) min(100%,125vw))}
+  .pit-text{left:18px;right:78px;bottom:14px;gap:10px}.pit h2{font-size:12.4vw}.shots{gap:12px}.shots button{font-size:16px}
   .player{right:18px;bottom:14px}.pin .player{bottom:calc(14px + var(--strip,0px))}
   .hero{padding-top:3.4vh}.of{font-size:min(8.6vw,5vh)}.out{font-size:min(22.1vw,26vh)}
   .facts{font-size:15px;line-height:1.35;gap:14px}.live .facts{bottom:calc(14px + var(--strip,0px));right:78px}.tag{white-space:normal;width:27vw;font-size:clamp(16px,4.4vw,26px)}
