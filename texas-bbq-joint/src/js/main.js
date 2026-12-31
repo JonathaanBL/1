@@ -167,7 +167,7 @@ async function trayStart() {
   const [tray, shade, ...dishes] = await Promise.all(['tray', 'shadow', ...names.map(n => 'tray-' + n)].map(n => view.load(n))), up = names.map(() => 0);
   let pick = null, auto = null, map = null;
   const choose = n => { pick = n; view.dirty = true; buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.spot === n)); };
-  buttons.forEach(b => { const go = () => { film.pause(); choose(b.dataset.spot); }; b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
+  buttons.forEach(b => { const go = () => { film.pause(); choose(b.dataset.spot); }; b.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && (film.playing || pick !== b.dataset.spot)) go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
   view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); film.pause(); choose(names[d.indexOf(Math.min(...d))]); });
   parts.push({ tick(dt) {
     film.tick(dt); if (!on.on || (still && !view.dirty && !film.dirty)) return; view.dirty = film.dirty = false;
