@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Texas BBQ Joint, Spencerport NY. Home of the Outlaw Potato</title>
+<meta name="description" content="Texas-style barbecue and one-pound loaded Outlaw potatoes in Spencerport, NY. See the menu, order pickup, get directions or book catering for 10 to 1,500 people.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b3241c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b3241c'/%3E%3Cpath d='M16 5l3 7.600 8 .5-6.200 5.200 2 7.900L16 21.900 9.200 26.200l2-7.900L5 13.100l8-.5z' fill='%23f7b21c'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<a class="skip" href="#menu">Skip to the menu</a>
+<p class="proposal">Design proposal. Not the restaurant’s official website.</p>
+
+<header>
+  <a class="name" href="#top">Texas BBQ Joint</a>
+  <nav aria-label="Main">
+    <a href="#potatoes">Potatoes</a>
+    <a href="#menu">Menu</a>
+    <a href="#catering">Catering</a>
+    <a href="#visit">Visit</a>
+  </nav>
+  <a class="btn" href="{{order}}">Order pickup</a>
+</header>
+
+<main id="top">
+  <section class="stage" aria-label="The Outlaw Potato">
+    <span class="jump" id="potatoes"></span>
+    <div class="pin">
+      <div class="tin" aria-hidden="true"></div>
+
+      <div class="hero">
+        <h1><span>Home of the</span> <span>Outlaw</span> <span>Potato</span></h1>
+        <img class="poster" src="{{poster}}" width="1100" height="860" alt="A loaded Outlaw potato with pulled pork, cheddar, sour cream and bacon">
+        <div class="facts">
+          <p><strong data-open>Mon to Thu 11 to 8</strong><a href="#visit">122 S Union St, Spencerport</a></p>
+          <p class="right"><strong>4.5 stars on Google</strong><span>1,242 reviews</span></p>
+        </div>
+      </div>
+
+      <ul class="wall" aria-hidden="true">
+        <li data-size="monster"><span>Monster</span></li>
+        <li data-size="golden"><span>Golden</span></li>
+        <li data-size="famous"><span>Famous</span></li>
+      </ul>
+
+      <canvas id="potato" role="img" aria-label="A loaded Outlaw potato in 3D. It comes apart into its layers as you scroll."></canvas>
+
+      <ul class="tags">
+        <li class="tag" data-layer="meat">Your choice of meat</li>
+        <li class="tag" data-layer="bacon">Bacon</li>
+        <li class="tag" data-layer="cream">Sour cream</li>
+        <li class="tag" data-layer="cheese">Cheese</li>
+        <li class="tag" data-layer="butter">Butter</li>
+        <li class="tag" data-layer="potato">One-pound potato</li>
+      </ul>
+
+      <div class="chooser">
+        <h2>Pick your outlaw</h2>
+        <form id="pick">
+          <fieldset class="sizes">
+            <legend>Size</legend>
+            <label><input type="radio" name="size" id="s-famous" value="famous" checked><span>Famous</span></label>
+            <label><input type="radio" name="size" id="s-golden" value="golden"><span>Golden</span></label>
+            <label><input type="radio" name="size" id="s-monster" value="monster"><span>Monster</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Meat</legend>
+            <label><input type="radio" name="meat" id="m-pork" value="pork" checked><span>Pulled pork</span></label>
+            <label><input type="radio" name="meat" id="m-brisket" value="brisket"><span>Brisket</span></label>
+            <label><input type="radio" name="meat" id="m-chicken" value="chicken"><span>Chicken</span></label>
+          </fieldset>
+        </form>
+        <div class="deal" aria-live="polite">
+          <p id="price">$16</p>
+          <p id="about">A Texas-size one-pound potato with butter, cheese, sour cream, bacon and your choice of meat.</p>
+        </div>
+        <a class="btn dark" href="{{order}}">Order it for pickup</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="menu" id="menu">
+    <div class="head">
+      <h2>The whole menu</h2>
+      <p>Order at the counter, then grab a booth or a patio seat. Seating is limited, so order ahead for pickup if you’re in a hurry.</p>
+    </div>
+    <div class="board">{{menu}}</div>
+    <p class="fine">Prices from the restaurant’s online menu. Today’s prices are on the <a href="{{order}}">order page</a>.</p>
+  </section>
+
+  <section class="stack" aria-labelledby="stack-h">
+    <div class="stack-pin">
+      <div class="stack-in">
+        <canvas id="stack" role="img" aria-label="The Smoke Stack sandwich in 3D, stacking itself as you scroll."></canvas>
+        <div class="stack-text">
+          <h2 id="stack-h">The Smoke Stack</h2>
+          <p class="big">$13.75</p>
+          <ol class="layers">
+            <li>Cheddar</li>
+            <li>Pulled pork</li>
+            <li>A pile of coleslaw</li>
+            <li>Sliced brisket</li>
+            <li>More cheddar</li>
+          </ol>
+          <a class="btn" href="{{order}}">Order a Smoke Stack</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="catering" id="catering">
+    <div class="cater-top">
+      <h2>How many are you feeding?</h2>
+      <p>Full-service barbecue catering since 2004, from 10 people to 1,500. Ask about the baked potato station.</p>
+    </div>
+    <div class="cater-field">
+      <canvas id="crowd" role="img" aria-label="A field of potatoes in 3D, one for each guest."></canvas>
+      <div class="cater-ui">
+        <p class="count"><output id="count" for="guests">10</output> <span>people</span></p>
+        <label class="sr" for="guests">Number of guests</label>
+        <input type="range" id="guests" min="0" max="100" step="0.5" value="58">
+        <p class="ends"><span>10</span><span>1,500</span></p>
+        <div class="row"><a class="btn dark" id="cater-call" href="tel:+15853524227">Call about 10 people</a><a class="text" href="https://bbqrochester.com/catering">See catering options</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="visit" id="visit">
+    <h2>Two places to find us</h2>
+    <div class="signs">
+      <article class="sign">
+        <h3>Spencerport</h3>
+        <p class="kind">The restaurant. Booths, bar and patio.</p>
+        <address>122 S Union St<br>Spencerport, NY 14559</address>
+        <table><caption class="sr">Hours</caption><tbody>
+          <tr data-day="1,2,3,4"><th scope="row">Monday to Thursday</th><td>11 AM to 8 PM</td></tr>
+          <tr data-day="5"><th scope="row">Friday</th><td>11 AM to 9 PM</td></tr>
+          <tr data-day="6"><th scope="row">Saturday</th><td>12 PM to 9 PM</td></tr>
+          <tr data-day="0"><th scope="row">Sunday</th><td>1 PM to 8 PM</td></tr>
+        </tbody></table>
+        <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Texas+BBQ+Joint+122+S+Union+St+Spencerport+NY+14559">Get directions</a><a class="text" href="tel:+15853524227">(585) 352-4227</a></div>
+      </article>
+      <article class="sign">
+        <h3>Greece</h3>
+        <p class="kind">The Outlaw Potato Shack. Drive-thru, shorter menu.</p>
+        <address>3160 W Ridge Rd<br>Rochester, NY 14626</address>
+        <p class="ask">Call ahead for today’s hours at the Shack.</p>
+        <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Outlaw+Potato+Shack+3160+W+Ridge+Rd+Rochester+NY+14626">Get directions</a><a class="text" href="tel:+15852276474">(585) 227-6474</a></div>
+        <a class="text" href="{{orderShack}}">Order from the Shack</a>
+      </article>
+    </div>
+    <div class="story">
+      <h2>Family owned and operated</h2>
+      <ol>
+        <li><strong>2004</strong> The family starts catering barbecue around Rochester.</li>
+        <li><strong>2007</strong> The restaurant opens on South Union Street in Spencerport.</li>
+        <li><strong>2014</strong> The Outlaw Potato gets its own drive-thru shack in Greece.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="name">Texas BBQ Joint</p>
+  <p><a href="tel:+15853524227">(585) 352-4227</a><br><a href="#visit">122 S Union St, Spencerport, NY 14559</a></p>
+  <p><a href="{{order}}">Order pickup</a><br><a href="#menu">Menu</a><br><a href="#catering">Catering</a></p>
+</footer>
+
+<nav class="dock" aria-label="Quick actions">
+  <a href="tel:+15853524227">Call</a>
+  <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Texas+BBQ+Joint+122+S+Union+St+Spencerport+NY+14559">Directions</a>
+  <a class="go" href="{{order}}">Order</a>
+</nav>
+
+<script type="application/json" id="data">{{data}}</script>
+<script type="application/ld+json">{{schema}}</script>
+<script>/*JS*/</script>
+</body>
+</html>
