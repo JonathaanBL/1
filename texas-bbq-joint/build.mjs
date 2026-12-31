@@ -28,7 +28,7 @@ for (const d of ['dist/food', 'dist/img', 'dist/photos']) mkdirSync(here(d), { r
 function page(single) {
   const img = p => { if (single) return 'data:image/webp;base64,' + b64('src/' + p); copyFileSync(here('src/' + p), here('dist/' + p)); return p; };
   const fill = {
-    poster: img('img/potato.webp'), ribs: img('img/ribs.webp'), order: esc(data.order), orderShack: esc(data.orderShack), menu,
+    poster: 'data:image/webp;base64,' + b64('src/img/poster.webp'), ribs: img('img/ribs.webp'), order: esc(data.order), orderShack: esc(data.orderShack), menu,
     // the attributes travel with the photo: src, alt and size
     ...Object.fromEntries(['storefront', 'outlaw'].flatMap(n => { const p = photo(n); return [[n, `${img('photos/' + p.file)}" alt="${esc(p.alt)}" width="${p.w}" height="${p.h}`], [n + 'Credit', esc(p.credit)]]; })),
     share: single ? '' : ['share.jpg', 'icon.png'].map(f => (copyFileSync(here('src/img/' + f), here('dist/' + f)), '')).join('') + `<meta property="og:type" content="website"><meta property="og:title" content="Texas Bar-B-Q Joint: website proposal"><meta property="og:description" content="Home of the Outlaw potato. A design proposal, not the official site."><meta property="og:url" content="${data.site}"><meta property="og:image" content="${data.site}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A loaded Outlaw potato on red"><meta name="twitter:card" content="summary_large_image"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Outlaw">`,

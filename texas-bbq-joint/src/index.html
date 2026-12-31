@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Texas Bar-B-Q Joint, Spencerport NY. Home of the Outlaw Potato</title>
-<meta name="claude:search" content="Design proposal for a Texas barbecue restaurant website, not the official site. Scroll to see a loaded baked potato come apart into layers, a tray of smoked meats, a sandwich that stacks itself, the full menu with prices, hours, directions and a catering slider. Bold red, tin and cheddar yellow look with large slab lettering.">
+<meta name="claude:search" content="Design proposal for a Texas barbecue restaurant website, not the official site. A loaded baked potato comes apart into layers, a tray of smoked meats and a sandwich that stacks itself, each with a pause button, then the full menu with prices, hours, directions and a catering slider. Bold red, tin and cheddar yellow look with large slab lettering.">
 <meta name="description" content="Texas-style barbecue and one-pound loaded Outlaw potatoes in Spencerport, NY. See the menu, order pickup, get directions or book catering for 10 to 1,500 people.">
 <meta name="robots" content="noindex">
 {{share}}
@@ -14,7 +14,7 @@
 </head>
 <body>
 <a class="skip" href="#menu">Skip to the menu</a>
-<p class="proposal">Design proposal. Not the restaurant’s official website.</p>
+<aside class="proposal" aria-label="Notice">Design proposal. Not the restaurant’s official website.</aside>
 
 <header>
   <a class="name" href="#top">Texas Bar-B-Q Joint</a>
@@ -34,10 +34,10 @@
       <div class="tin" aria-hidden="true"></div>
       <div class="hero">
         <h1><span class="of">Home of the</span> <span class="out">Outlaw</span> <span class="sr">Potato</span></h1>
-        <img class="poster" src="{{poster}}" width="1000" height="677" alt="A loaded Outlaw potato with pulled pork, cheddar, sour cream and bacon">
+        <img class="poster" src="{{poster}}" width="760" height="514" alt="A loaded Outlaw potato with pulled pork, cheddar, sour cream and bacon">
         <div class="facts">
           <p><strong data-open>Mon to Thu 11 to 8</strong><a href="#visit">122 S Union St, Spencerport</a></p>
-          <p class="right"><strong>4.5 stars on Google</strong><span>1,242 reviews</span></p>
+          <p class="right"><strong>4.5 stars on Google</strong><a href="https://www.google.com/maps/search/?api=1&amp;query=Texas+BBQ+Joint+122+S+Union+St+Spencerport+NY">1,242 reviews</a></p>
         </div>
       </div>
 
@@ -59,7 +59,7 @@
         <li class="tag" data-layer="potato">One-pound potato</li>
       </ul>
 
-      <button type="button" class="player" data-name="the potato animation"></button>
+      <button type="button" class="player" data-name="the potato animation" aria-label="Pause the potato animation"></button>
 
       <div class="chooser">
         <h2>Pick your outlaw</h2>
@@ -98,7 +98,7 @@
       </div>
       <div class="tray-view">
         <canvas id="tray" role="img" aria-label="A tray of ribs, sliced brisket, pulled pork, mac and cheese, baked beans and cornbread"></canvas>
-        <button type="button" class="player" data-name="the tray animation"></button>
+        <button type="button" class="player" data-name="the tray animation" aria-label="Pause the tray animation"></button>
       </div>
     </div>
   </section>
@@ -117,7 +117,7 @@
     <div class="stack-pin">
       <div class="stack-in">
         <canvas class="smoke" id="smoke2" aria-hidden="true"></canvas>
-        <div class="stack-view"><canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself layer by layer"></canvas><button type="button" class="player" data-name="the sandwich animation"></button></div>
+        <div class="stack-view"><canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself layer by layer"></canvas><button type="button" class="player" data-name="the sandwich animation" aria-label="Pause the sandwich animation"></button></div>
         <div class="stack-text">
           <h2 id="stack-h">The Smoke Stack</h2>
           <ol class="layers" reversed>
@@ -238,6 +238,7 @@
 </footer>
 
 <nav class="dock" aria-label="Quick actions">
+  <a href="#menu">Menu</a>
   <a href="tel:+15853524227">Call</a>
   <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Texas+BBQ+Joint+122+S+Union+St+Spencerport+NY+14559">Directions</a>
   <a class="go" href="{{order}}">Order</a>

@@ -5,7 +5,7 @@ import { Crowd } from './crowd.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const phone = matchMedia('(max-width:760px),(orientation:portrait) and (max-width:1100px)'); // same as in styles.css
+const phone = matchMedia('(max-width:600px),(orientation:portrait) and (max-width:1100px)'); // same as in styles.css
 const data = JSON.parse($('#data').textContent);
 const progress = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
 const parts = []; // everything that moves: { tick(dt) }
@@ -16,11 +16,14 @@ const near = (el, go) => { const o = new IntersectionObserver(e => { if (e.some(
   const HOURS = data.hours; // [open, close] per weekday, Sunday first
   const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const say = h => (h > 12 ? h - 12 : h) + (h >= 12 ? ' PM' : ' AM');
+  // Days when most kitchens change their hours: the page says to call instead of guessing.
+  const holiday = t => { const f = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'numeric', day: 'numeric' }).formatToParts(t).map(x => [x.type, x.value])), d = +f.day; return ['1/1', '7/4', '12/24', '12/25', '12/31'].includes(f.month + '/' + d) || (f.month === '11' && f.weekday === 'Thu' && d > 21 && d < 29); };
   const tell = () => {
     const f = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
     const d = day.indexOf(f.weekday), now = +f.hour + f.minute / 60, [o, c] = HOURS[d], open = now >= o && now < c;
     const next = now < o ? 'today' : day[(d + 1) % 7];
-    $$('[data-open]').forEach(e => { e.textContent = open ? `Open now until ${say(c)}` : `Closed now. Opens ${next} at ${say(now < o ? o : HOURS[(d + 1) % 7][0])}`; });
+    const soon = holiday(new Date()) ? 'today' : now >= c && holiday(new Date(Date.now() + 864e5)) ? 'tomorrow' : '';
+    $$('[data-open]').forEach(e => { e.textContent = soon ? `Holiday hours ${soon}. Call first.` : open ? `Open now until ${say(c)}` : `Closed now. Opens ${next} at ${say(now < o ? o : HOURS[(d + 1) % 7][0])}`; });
     $$('[data-day]').forEach(e => e.classList.toggle('today', e.dataset.day.split(',').includes(String(d))));
   };
   tell(); setInterval(tell, 30000);
@@ -58,26 +61,29 @@ const SIZE = { famous: 1, golden: 1.13, monster: 1.41 };
 async function potato() {
   const stage = $('.stage'), pin = $('.pin'), hero = $('.hero'), chooser = $('.chooser'), wall = $('.wall'), tags = $$('.tag'), title = $('h1');
   root.classList.add('live');
+  const strip = $('.proposal').offsetHeight; pin.style.setProperty('--strip', strip + 'px'); // the notice above the header pushes the first screen down
+  // Where the finished potato stands under the title. A light picture holds its place until the real one arrives.
+  const stand = (w, h, o) => { const y = pin.getBoundingClientRect().top, tall = phone.matches, base = tall ? Math.min(h * 0.765, $('.facts').getBoundingClientRect().top - y - 16) : h - 46 - strip; return { base, s: Math.min((tall ? 1 : 0.56) * w / o.w, tall ? (base - (title.offsetTop + title.offsetHeight) * 0.94) / o.h : h * 0.92 / o.w) }; };
+  const poster = $('.poster'), size = JSON.parse($('#food').textContent).famous, at = stand(pin.clientWidth, pin.clientHeight, size); Object.assign(poster.style, { width: size.w * at.s + 'px', left: pin.clientWidth / 2 - size.w * at.s / 2 + 'px', top: at.base - size.h * at.s + 'px' });
   const view = scene($('#potato')), t0 = performance.now(), [whole, shade] = await Promise.all([view.load('famous'), view.load('shadow')]);
   const got = Promise.all(LAYERS.map(n => view.load('open-' + n))); let open = null; got.then(a => { open = a; view.dirty = true; }).catch(() => {});
   // On a slow connection the finished potato is simply there, without waiting for its entrance.
-  if (performance.now() - t0 < 900) await Promise.race([got.catch(() => {}), pause(700)]);
+  await Promise.race([got.catch(() => {}), pause(Math.max(0, 900 - performance.now() + t0))]);
   const fog = still ? null : smoke($('#smoke1'), { strength: 0.3 }); if (fog) parts.push(fog);
-  const sizes = { famous: whole }; for (const n of ['golden', 'monster']) near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {}));
+  const sizes = { famous: whole }; for (const n of ['golden', 'monster']) got.catch(() => {}).then(() => near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {})));
   let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, was = 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
   const DROP = 1.75, film = player($('.pin .player'), pin, { length: 12.6, loop: 1.8, calm: 2.3 }); if (!still && !open) film.t = DROP; // seconds until the last layer lands
 
-  const strip = $('.proposal').offsetHeight; pin.style.setProperty('--strip', strip + 'px'); // the notice above the header pushes the first screen down
-  let room = '', under = 0, over = 0; // the free space between the title and the address on a phone, measured once per screen size
+  let room = '', spot0 = null; // measured once per screen size
   const draw = () => {
-    const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; const y = pin.getBoundingClientRect().top; under = $('.facts').getBoundingClientRect().top - y; over = title.offsetTop + title.offsetHeight; }
+    const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; spot0 = stand(w, h, whole); }
     const intro = open ? film.t : 9, apart = open ? smooth(2.9, 4.8, film.t) * (1 - smooth(9, 10.7, film.t)) * (1 - smooth(0, 0.3, p)) : 0, line = smooth(0.08, 0.8, p);
-    const base = tall ? Math.min(h * 0.765, under - 16) : h - 46 - strip, free = h - strip - (tall ? 70 : 20);
+    const base = spot0.base, free = h - strip - (tall ? 70 : 20);
     const panel = tall ? chooser.offsetHeight : 0, floor = tall ? h - panel - 18 : h * 0.8, turn = [lean.x * 0.2 + yaw, -lean.y * 0.1 + tilt, 0];
     // two places to stand: under the title, and on the line-up wall
-    const s0 = Math.min((tall ? 1.0 : 0.56) * w / whole.w, tall ? (base - over * 0.94) / whole.h : h * 0.92 / whole.w), s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
+    const s0 = spot0.s, s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
     const s = lerp(s0, s2, line), cx = lerp(w / 2, w * (tall ? 0.44 : 0.33), line), foot = lerp(base, floor, line);
-    view.clear();
+    view.clear(); poster.hidden = true;
     const land = intro < DROP, ground = (1 - apart) * (land ? smooth(0.1, 0.5, intro) : 1), sw = whole.w * s * 1.06;
     view.draw(shade, cx - sw / 2, foot - sw * 0.085, sw, sw * 0.13, { alpha: ground });
 
@@ -107,7 +113,7 @@ async function potato() {
     // page parts that follow the potato
     const h0 = 1 - smooth(0, 0.35, p), quiet = h0 * (1 - smooth(0, 0.3, apart)), facts = $('.facts'), bar = $('.pin .player');
     hero.inert = h0 < 0.4; title.style.opacity = facts.style.opacity = quiet; facts.inert = quiet < 0.4; bar.style.opacity = h0; bar.inert = h0 < 0.4; title.style.transform = `translateY(${-p * h * 0.5}px)`;
-    pin.style.setProperty('--tin-k', smooth(0.2, 0.75, p)); wall.style.opacity = smooth(0.5, 1, line); chooser.style.opacity = smooth(0.55, 0.9, p); chooser.inert = p < 0.6;
+    pin.style.setProperty('--tin-k', smooth(0.08, 0.72, p)); wall.style.opacity = smooth(0.5, 1, line); chooser.style.opacity = smooth(0.55, 0.9, p); chooser.inert = p < 0.6;
     if (fog) $('#smoke1').style.opacity = 1 - smooth(0.1, 0.5, p);
     pin.style.setProperty('--floor', floor + 'px');
     $$('li', wall).forEach(li => { const n = li.dataset.size; li.style.setProperty('--h', (sizes[n] ?? whole).h * s2 * SIZE[n] + 'px'); });
