@@ -20,6 +20,7 @@ npm run build
 | `src/index.html` | Textos, direcciones y teléfonos |
 | `src/styles.css` | Los colores están en las primeras líneas (`:root`) |
 | `src/js/main.js` | El movimiento de la página |
+| `tools/share.mjs` | Dibuja la imagen que sale al compartir el enlace y el ícono del celular |
 | `src/js/relief.js` | El motor que inclina las fotos en 3D |
 | `src/photos/` | Fotos reales del local (`storefront`, `outlaw`) |
 | `src/photos/food/` | La comida recortada por piezas, cada una con su mapa de profundidad (`-depth`) |
@@ -42,6 +43,18 @@ npm run build
 
 Las zonas donde se separan las capas y los platos están anotadas dentro de esos dos archivos y hay que ajustarlas a cada foto nueva.
 
+## Las animaciones
+
+La papa, la bandeja y el sándwich corren solos al aparecer en pantalla, como un video. Cada uno tiene botón de pausa y una barra para adelantar o regresar (`player()` en `src/js/main.js`). No hay que bajar la página para que avancen.
+
+## Formulario de catering
+
+Es una **muestra**: arma el pedido y lo copia, pero no lo envía a nadie. Para activarlo hace falta el correo o el número donde el restaurante quiere recibirlo.
+
+## Pedidos en línea
+
+Los botones de pedir llevan a la página de pedidos que ya usa el restaurante. No pasan por esta web.
+
 ## Datos confirmados con la foto de la fachada (junio de 2026)
 
 - Nombre en el letrero: **Texas Bar-B-Q Joint**. En Google aparece como "Texas BBQ Joint".
@@ -55,14 +68,16 @@ Las zonas donde se separan las capas y los platos están anotadas dentro de esos
 - **La bandeja Round-Up.** La imagen muestra costillas, brisket y pulled pork. Falta saber si las costillas cuentan como una de las tres carnes.
 - **Permiso para las fotos.** La fachada la subió un cliente a Google (Bruce Johnson) y es suya. La de la papa la subió el restaurante.
 - **Logo.** El óvalo de lata con la Texas roja está en su ventana, pero hace falta el archivo original.
-- **Horario de Greece.** Google muestra 11 a 7 el miércoles. Falta el resto de la semana, por eso la página dice que se llame antes.
+- **Horario de Greece.** Google muestra 11 a 7 el miércoles. Otro directorio dice lunes a sábado de 11 a 6. No coinciden, por eso la página dice que se llame antes.
 - Calificación de Google (4.5, 1,242 reseñas): vista el 30 de diciembre de 2026.
 
-Al publicar: quitar el aviso `.proposal` y la etiqueta `robots` de `src/index.html`.
+- **Redes sociales.** No encontré cuentas que pudiera confirmar como suyas, así que el pie de página no las lleva.
+
+Al publicar: cambiar `site` en `src/data.json` por la dirección final, quitar el aviso `.proposal` y la etiqueta `robots` de `src/index.html`.
 
 ## Lista de grabación
 
-Celular en horizontal, 4K a 60 fps si se puede, con luz de ventana y sin flash. De 8 a 10 segundos por toma.
+Celular en horizontal, 4K a 30 fps, con luz de ventana y sin flash. Para el humo y el corte del brisket, 4K a 60 fps: así se pueden poner en cámara lenta. De 8 a 10 segundos por toma.
 
 **Fotos para reemplazar las imágenes generadas** (de frente y un poco desde arriba, sobre una cartulina gris o blanca, con luz de ventana y el producto completo en el cuadro):
 

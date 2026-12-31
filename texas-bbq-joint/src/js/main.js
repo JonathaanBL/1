@@ -32,6 +32,19 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { lean.mou
 if (!still) parts.push({ tick(dt) {
   lean.t += dt; const k = 1 - Math.exp(-dt * 4), x = lean.mouse ? lean.tx : Math.sin(lean.t * 0.8) * 0.75, y = lean.mouse ? lean.ty : Math.cos(lean.t * 0.62) * 0.5; lean.x += (x - lean.x) * k; lean.y += (y - lean.y) * k;
 } });
+/* ---------- each animation plays by itself, like a video: pause it, drag it, watch it again ---------- */
+function player(el, watch, length) {
+  const button = $('button', el), bar = $('input', el); let seen_ = false, held = still, words = '';
+  const f = { t: still ? length : 0, length, playing: false, dirty: true, away: false,
+    paint() { const w = f.playing ? 'Pause' : f.t >= length ? 'Watch again' : 'Play'; if (w !== words) { words = w; button.textContent = w; el.classList.toggle('playing', f.playing); } const v = f.t / length * 100; bar.value = v; bar.style.setProperty('--v', v + '%'); },
+    pause() { held = true; f.playing = false; f.paint(); },
+    // starts when it comes into view and waits when it leaves
+    tick(dt) { const go = seen_ && !f.away && !held && f.t < length; if (go !== f.playing) f.playing = go; if (go) { f.t = Math.min(length, f.t + dt); f.dirty = true; if (f.t >= length) f.playing = false; } f.paint(); } };
+  button.addEventListener('click', () => { if (f.playing) return f.pause(); if (f.t >= length) f.t = 0; held = false; f.dirty = true; });
+  bar.addEventListener('input', () => { f.t = bar.value / 100 * length; f.dirty = true; f.pause(); });
+  bar.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); f.t = clamp(f.t + d * 0.5, 0, length); f.dirty = true; f.pause(); });
+  new IntersectionObserver(e => { seen_ = e[e.length - 1].isIntersecting; }, { threshold: 0.4 }).observe(watch); f.paint(); return f;
+}
 const seen = el => { const s = { on: false }; new IntersectionObserver(e => { s.on = e[e.length - 1].isIntersecting; }).observe(el); return s; };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -49,24 +62,26 @@ async function potato() {
   if (performance.now() - t0 < 900) await Promise.race([got.catch(() => {}), pause(700)]);
   const fog = still ? null : smoke($('#smoke1'), { strength: 0.3 }); if (fog) parts.push(fog);
   const sizes = { famous: whole }; for (const n of ['golden', 'monster']) near(stage, () => view.load(n).then(p => { sizes[n] = p; }).catch(() => {}));
-  let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, intro = still || p > 0.02 || !open ? 9 : 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
-  const DROP = 1.75; // seconds until the last layer lands
+  let p = progress(stage), grab = null, yaw = 0, pull = 0, tilt = 0, lift = 0, was = 0, cur = { name: 'famous', t: 1 }, old = null; const on = seen(pin);
+  const DROP = 1.75, film = player($('.pin .player'), pin, 10.8); if (!still && !open) film.t = DROP; // seconds until the last layer lands
 
-  let room = '', under = 0; // where the address starts on a phone, measured once per screen size
+  const strip = $('.proposal').offsetHeight; pin.style.setProperty('--strip', strip + 'px'); // the notice above the header pushes the first screen down
+  let room = '', under = 0, over = 0; // the free space between the title and the address on a phone, measured once per screen size
   const draw = () => {
-    const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; under = $('.facts').getBoundingClientRect().top - pin.getBoundingClientRect().top; }
-    const apart = open ? smooth(0.07, 0.36, p) * (1 - smooth(0.52, 0.66, p)) : 0, line = smooth(0.6, 0.76, p);
+    const { w, h } = view, tall = phone.matches; if (room !== w + 'x' + h) { room = w + 'x' + h; const y = pin.getBoundingClientRect().top; under = $('.facts').getBoundingClientRect().top - y; over = title.offsetTop + title.offsetHeight; }
+    const intro = open ? film.t : 9, apart = open ? smooth(2.9, 4.8, film.t) * (1 - smooth(9, 10.7, film.t)) * (1 - smooth(0, 0.3, p)) : 0, line = smooth(0.08, 0.8, p);
+    const base = tall ? Math.min(h * 0.765, under - 16) : h - 82 - strip, free = h - strip - (tall ? 110 : 66);
     const panel = tall ? chooser.offsetHeight : 0, floor = tall ? h - panel - 18 : h * 0.8, turn = [lean.x * 0.2 + yaw, -lean.y * 0.1 + tilt, 0];
     // two places to stand: under the title, and on the line-up wall
-    const s0 = Math.min((tall ? 1.0 : 0.56) * w, h * (tall ? 0.62 : 0.92), tall && h < 460 ? h * 0.78 : 1e4) / whole.w, s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
-    const s = lerp(s0, s2, line), cx = lerp(w / 2, w * (tall ? 0.44 : 0.33), line), foot = lerp(tall ? Math.min(h * 0.765, under - 16) : h - 52, floor, line);
+    const s0 = Math.min((tall ? 1.0 : 0.56) * w / whole.w, tall ? (base - over * 0.94) / whole.h : h * 0.92 / whole.w), s2 = Math.min((tall ? 0.78 : 0.42) * w / whole.w / 1.08, (floor - 26) / (whole.h * 1.38));
+    const s = lerp(s0, s2, line), cx = lerp(w / 2, w * (tall ? 0.44 : 0.33), line), foot = lerp(base, floor, line);
     view.clear();
     const land = intro < DROP, ground = (1 - apart) * (land ? smooth(0.1, 0.5, intro) : 1), sw = whole.w * s * 1.06;
     view.draw(shade, cx - sw / 2, foot - sw * 0.085, sw, sw * 0.13, { alpha: ground });
 
     const spot = {};
     if (open && (apart > 0 || land)) {
-      const U = { x: 656, y: 8, w: 1206, h: 1421 }, s1 = Math.min(h * 0.94 / U.h, w * (tall ? 0.66 : 0.6) / U.w), ox = w * (tall ? 0.355 : 0.5) - (U.x + U.w / 2) * s1, oy = h * 0.5 - (U.y + U.h / 2) * s1, mid = open[0].x + open[0].w / 2;
+      const U = { x: 656, y: 8, w: 1206, h: 1421 }, s1 = Math.min(free * 0.95 / U.h, w * (tall ? 0.66 : 0.6) / U.w), ox = w * (tall ? 0.355 : 0.5) - (U.x + U.w / 2) * s1, oy = free * 0.51 - (U.y + U.h / 2) * s1, mid = open[0].x + open[0].w / 2;
       open.forEach((l, i) => {
         const t = smooth(0.0 + (5 - i) * 0.05, 0.75 + (5 - i) * 0.05, apart), k = lerp(s * GROW * 0.93, s1, t), lx = l.x + l.w / 2, ly = l.y + l.h / 2;
         let x = lerp(cx - whole.w * s / 2 + (MIDDLE + (lx - mid) * GROW * 0.93) * s, ox + lx * s1, t), y = lerp(foot + (HOME[LAYERS[i]] - whole.h) * s, oy + ly * s1, t), roll = 0, alpha = 1, bob = 0;
@@ -83,17 +98,19 @@ async function potato() {
       const e = 1 - (1 - cur.t) ** 3, one = (n, dx, spin, alpha) => { const f = sizes[n]; if (!f) return false; const k = s * SIZE[n]; view.draw(f, cx - f.w * k / 2 + dx, foot - f.h * k, f.w * k, f.h * k, { turn: [turn[0] + spin, turn[1], 0], alpha }); return true; };
       if (old && cur.t < 1) one(old, -e * w * 0.16, -0.9 * e, 1 - smooth(0.1, 0.75, e));
       if (!one(cur.name, (1 - e) * w * 0.16, 0.9 * (1 - e), smooth(0.1, 0.8, e)) && !(old && cur.t < 1)) one('famous', 0, 0, 1);
-    } else { const squash = land ? 0 : lift; view.draw(whole, cx - whole.w * s * (1 + squash) / 2, foot - whole.h * s * (1 - squash), whole.w * s * (1 + squash), whole.h * s * (1 - squash), { turn, alpha: solid }); }
+    } else { const squash = land ? 0 : lift; const other = cur.name !== 'famous' && sizes[cur.name], mix = other ? smooth(0.4, 0.95, line) : 0;
+      view.draw(whole, cx - whole.w * s * (1 + squash) / 2, foot - whole.h * s * (1 - squash), whole.w * s * (1 + squash), whole.h * s * (1 - squash), { turn, alpha: solid * (1 - mix ** 3) });
+      if (mix > 0) { const k = s * lerp(1, SIZE[cur.name], mix); view.draw(other, cx - other.w * k / 2, foot - other.h * k, other.w * k, other.h * k, { turn, alpha: mix }); } }
 
     // page parts that follow the potato
-    const h0 = 1 - smooth(0.03, 0.12, p);
-    hero.style.opacity = h0; hero.inert = h0 < 0.4; title.style.transform = `translateY(${-p * h * 1.1}px)`;
-    pin.style.setProperty('--tin-k', smooth(0.6, 0.7, p)); wall.style.opacity = line; chooser.style.opacity = smooth(0.68, 0.78, p); chooser.inert = p < 0.72;
-    if (fog) $('#smoke1').style.opacity = 1 - smooth(0.5, 0.62, p);
+    const h0 = 1 - smooth(0, 0.35, p), quiet = h0 * (1 - smooth(0, 0.3, apart)), facts = $('.facts'), bar = $('.pin .player');
+    hero.inert = h0 < 0.4; title.style.opacity = facts.style.opacity = quiet; facts.inert = quiet < 0.4; bar.style.opacity = h0; bar.inert = h0 < 0.4; title.style.transform = `translateY(${-p * h * 0.5}px)`;
+    pin.style.setProperty('--tin-k', smooth(0.2, 0.75, p)); wall.style.opacity = smooth(0.5, 1, line); chooser.style.opacity = smooth(0.55, 0.9, p); chooser.inert = p < 0.6;
+    if (fog) $('#smoke1').style.opacity = 1 - smooth(0.1, 0.5, p);
     pin.style.setProperty('--floor', floor + 'px');
     $$('li', wall).forEach(li => { const n = li.dataset.size; li.style.setProperty('--h', (sizes[n] ?? whole).h * s2 * SIZE[n] + 'px'); });
     // labels keep their distance from each other
-    const show = smooth(0.8, 1, apart) * (p < 0.6 ? 1 : 0), ys = tags.map(t => spot[t.dataset.layer]?.y ?? 0), step = tall ? 1 : 2;
+    const show = smooth(0.8, 1, apart), ys = tags.map(t => spot[t.dataset.layer]?.y ?? 0), step = tall ? 1 : 2;
     if (show > 0.01) for (let i = tags.length - 1 - step; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + step] - (tags[i].offsetHeight + tags[i + step].offsetHeight) / 2 - 8);
     const L = Math.min(...Object.values(spot).map(o => o.l)), R = Math.max(...Object.values(spot).map(o => o.r));
     tags.forEach((t, i) => {
@@ -104,7 +121,7 @@ async function potato() {
   };
 
   // turn it with a finger or the mouse; it swings back by itself
-  pin.addEventListener('pointerdown', e => { if (!e.target.closest('a,button,label')) { grab = [e.clientX, e.clientY]; pin.classList.add('grab'); } });
+  pin.addEventListener('pointerdown', e => { if (!e.target.closest('a,button,label,input')) { grab = [e.clientX, e.clientY]; pin.classList.add('grab'); } });
   addEventListener('pointermove', e => { if (!grab) return; yaw = clamp(yaw + (e.clientX - grab[0]) / view.w * 1.6, -0.5, 0.5); tilt = clamp(tilt - (e.clientY - grab[1]) / view.h * 0.6, -0.2, 0.2); grab = [e.clientX, e.clientY]; pull = 0; view.dirty = true; }, { passive: true });
   const drop = () => { grab = null; pin.classList.remove('grab'); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
@@ -117,46 +134,45 @@ async function potato() {
   form.addEventListener('change', put); put();
 
   parts.push({ tick(dt) {
-    const to = progress(stage), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
-    if (!on.on && p === was) return;
-    if (intro < DROP) { intro += dt; if (p > 0.03) intro = DROP; if (intro >= DROP) { lift = 0.05; title.classList.add('thud'); fog && fog.puff(); } }
-    else if (lift) { pull += (-lift * 420 - pull * 17) * dt; lift += pull * dt; if (Math.abs(lift) + Math.abs(pull) < 0.002) lift = pull = 0; }
+    const to = progress(stage), p0 = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
+    film.away = p > 0.2; if (film.away && film.t < DROP) { film.t = DROP; film.dirty = true; } film.tick(dt); if (!on.on && p === p0) return;
+    if (film.t < was) title.classList.remove('thud');
+    if (film.playing && was < DROP && film.t >= DROP) { lift = 0.05; title.classList.add('thud'); fog && fog.puff(); } was = film.t;
+    if (lift) { pull += (-lift * 420 - pull * 17) * dt; lift += pull * dt; if (Math.abs(lift) + Math.abs(pull) < 0.002) lift = pull = 0; }
     if (cur.t < 1) cur.t = Math.min(1, cur.t + dt * 1.7);
     if (!grab) { const k = Math.exp(-dt * 3.2); yaw = Math.abs(yaw) < 1e-3 ? 0 : yaw * k; tilt = Math.abs(tilt) < 1e-3 ? 0 : tilt * k; }
-    if (!still || p !== was || view.dirty) { view.dirty = false; draw(); }
+    if (!still || p !== p0 || view.dirty || film.dirty) { view.dirty = film.dirty = false; draw(); }
   } });
 }
 
-/* ---------- the Smoke Stack builds itself as you scroll ---------- */
+/* ---------- the Smoke Stack builds itself ---------- */
 const layers = $$('.layers li');
 async function stackStart() {
   if (!still) { const f = smoke($('#smoke2'), { strength: 0.3, color: [0.9, 0.78, 0.68] }); f && parts.push(f); }
-  const view = scene($('#stack')), box = $('.stack-pin'), on = seen(box), all = await Promise.all(['base', 'brisket', 'cheese2', 'slaw', 'pork', 'cheese1', 'bun'].map(n => view.load('stack-' + n))); let p = progress(box);
+  const view = scene($('#stack')), box = $('.stack-in'), on = seen(box), film = player($('.stack .player'), $('.stack-view'), 6.4), all = await Promise.all(['base', 'brisket', 'cheese2', 'slaw', 'pork', 'cheese1', 'bun'].map(n => view.load('stack-' + n)));
   const x0 = Math.min(...all.map(l => l.x)), x1 = Math.max(...all.map(l => l.x + l.w)), y0 = Math.min(...all.map(l => l.y)), y1 = Math.max(...all.map(l => l.y + l.h)), W = x1 - x0, H = y1 - y0, GAP = H * 0.17;
   parts.push({ tick(dt) {
-    const to = progress(box), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
-    if ((!on.on && p === was) || (still && p === was && !view.dirty)) return; view.dirty = false;
+    film.tick(dt); if (!on.on || (still && !view.dirty && !film.dirty)) return; view.dirty = film.dirty = false;
     // everything floats apart, then lands from the bottom up while the camera moves in
-    const q = clamp(p / 0.86), t = all.map((_, i) => i ? smooth(i * 0.1, i * 0.1 + 0.32, q) : 1), up = all.map((_, i) => { let y = 0; for (let k = 1; k <= i; k++) y += GAP * (1 - t[k]); return y; });
+    const q = clamp((film.t - 0.5) / 5.3), t = all.map((_, i) => i ? smooth(i * 0.1, i * 0.1 + 0.32, q) : 1), up = all.map((_, i) => { let y = 0; for (let k = 1; k <= i; k++) y += GAP * (1 - t[k]); return y; });
     const high = H + up[6], s = Math.min(view.w * 0.9 / W, view.h * 0.95 / high), left = view.w / 2 - W * s / 2, top = view.h / 2 - high * s / 2; view.clear();
     all.forEach((l, i) => view.draw(l, left + (l.x - x0) * s, top + (l.y - y0 + up[6] - up[i]) * s, l.w * s, l.h * s, { turn: [lean.x * 0.17, -lean.y * 0.07 + (1 - t[i]) * 0.16, (1 - t[i]) * (i % 2 ? 0.05 : -0.05)], pivot: t[i] === 1 ? [view.w / 2, top + (H / 2 + up[6]) * s] : undefined }));
     layers.forEach((li, i, a) => li.classList.toggle('on', t[a.length - i] > 0.9));
   } });
 }
 
-/* ---------- the tray: scroll past the dishes, or point at one ---------- */
+/* ---------- the tray: it shows each dish, or point at one ---------- */
 async function trayStart() {
-  const box = $('.tray'), buttons = $$('.picks button'), names = buttons.map(b => b.dataset.spot), view = scene($('#tray')), on = seen(box);
+  const box = $('.tray'), buttons = $$('.picks button'), names = buttons.map(b => b.dataset.spot), view = scene($('#tray')), on = seen(box), film = player($('.tray .player'), $('.tray-view'), 11.4);
   const [tray, shade, ...dishes] = await Promise.all(['tray', 'shadow', ...names.map(n => 'tray-' + n)].map(n => view.load(n))), up = names.map(() => 0);
-  let p = progress(box), pick = null, auto = null, map = null;
+  let pick = null, auto = null, map = null;
   const choose = n => { pick = n; view.dirty = true; buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.spot === n)); };
-  buttons.forEach(b => { const go = () => choose(b.dataset.spot); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
-  view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); choose(names[d.indexOf(Math.min(...d))]); });
+  buttons.forEach(b => { const go = () => { film.pause(); choose(b.dataset.spot); }; b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(); }); b.addEventListener('focus', go); b.addEventListener('click', go); });
+  view.el.addEventListener('pointerdown', e => { if (!map) return; const c = view.el.getBoundingClientRect(), d = dishes.map(o => { const [x, y, k] = map(o); return Math.hypot((x + o.w * k / 2 - e.clientX + c.left) / o.w, (y + o.h * k / 2 - e.clientY + c.top) / o.h); }); film.pause(); choose(names[d.indexOf(Math.min(...d))]); });
   parts.push({ tick(dt) {
-    const to = progress(box), was = p; p += (to - p) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(to - p) < 1e-5) p = to;
-    if ((!on.on && p === was) || (still && p === was && !view.dirty)) return; view.dirty = false;
-    const i = Math.floor((p - 0.26) / 0.66 * names.length), now = i >= 0 && i < names.length ? names[i] : null; if (now !== auto) { auto = now; choose(now); }
-    const e = still ? 1 : smooth(-0.05, 0.24, p), full = [view.w / 2, view.h / 2], s = Math.min(view.w / tray.w, view.h / tray.h) * lerp(0.82, 0.99, e), ox = full[0] - tray.w * s / 2 - tray.x * s, oy = full[1] - tray.h * s / 2 - tray.y * s;
+    film.tick(dt); if (!on.on || (still && !view.dirty && !film.dirty)) return; view.dirty = film.dirty = false;
+    const i = Math.floor((film.t - 1.8) / 1.5), now = i >= 0 && i < names.length ? names[i] : null; if (now !== auto) { auto = now; choose(now); }
+    const e = smooth(-0.3, 1.6, film.t), full = [view.w / 2, view.h / 2], s = Math.min(view.w / tray.w, view.h / tray.h) * lerp(0.82, 0.99, e), ox = full[0] - tray.w * s / 2 - tray.x * s, oy = full[1] - tray.h * s / 2 - tray.y * s;
     map = o => [ox + o.x * s, oy + o.y * s, s]; const turn = [lean.x * 0.1 + (1 - e) * 0.35, -lean.y * 0.06 - (1 - e) * 0.75, (1 - e) * -0.06], any = Math.max(...up), rest = 1 - any * 0.42;
     names.forEach((n, k) => { const d = (n === pick ? 1 : 0) - up[k]; up[k] += d * (still ? 1 : 1 - Math.exp(-dt * 8)); });
     view.clear(); const o = { turn, pivot: full }; view.draw(tray, ...map(tray).slice(0, 2), tray.w * s, tray.h * s, { ...o, dim: rest });
@@ -173,7 +189,15 @@ const range = $('#guests'), out = $('#count'), call = $('#cater-call');
 // The slider feels even from 10 to 1,500: small parties get as much travel as big ones.
 const guests = () => { const v = 10 * Math.pow(150, range.value / 100); return v < 100 ? Math.round(v / 5) * 5 : v < 500 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50; };
 const count = () => { const n = guests(), s = n.toLocaleString('en-US'); out.textContent = s; call.textContent = `Call about ${s} people`; range.setAttribute('aria-valuetext', `${n} people`); range.style.setProperty('--v', range.value + '%'); crowd?.set(n); };
-range.addEventListener('input', count); count();
+range.addEventListener('input', count);
+// The ticket writes itself while you fill in the form. Nothing is sent: see README.
+const ask = $('#quote'), line = { date: $('#t-date'), food: $('#t-food'), who: $('#t-who') }, today = new Date(); ask.elements.date.min = new Date(today - today.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const request = () => { const e = ask.elements, d = e.date.value && new Date(e.date.value + 'T12:00'), food = [...$$('input:checked', ask)].map(i => i.value); return { guests: `${guests().toLocaleString('en-US')} people`, date: d && !isNaN(d) ? d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : '', food: food.join(', '), who: [e.who.value.trim(), e.phone.value.trim()].filter(Boolean).join(', ') }; };
+const ticket = () => { const r = request(); $('#t-guests').textContent = r.guests; for (const k in line) { line[k].textContent = r[k] || line[k].dataset.empty; line[k].classList.toggle('empty', !r[k]); } $('#copied').textContent = ''; };
+ask.addEventListener('input', ticket); range.addEventListener('input', ticket); ask.addEventListener('submit', async e => {
+  e.preventDefault(); const r = request(), text = `Catering request\nGuests: ${r.guests}\nDate: ${r.date || 'not set yet'}\nFood: ${r.food || 'not sure yet'}\nContact: ${r.who || 'not given'}`;
+  try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Copied. Paste it in a text or an email.'; } catch { $('#copied').textContent = 'Your browser blocked copying. Read it to us over the phone.'; }
+}); count(); ticket();
 const crowdStart = async () => {
   const img = new Image(); img.src = data.cloth; await img.decode();
   crowd = new Crowd($('#crowd'), img, await photo('famous'), still); const ui = $('.cater-ui');

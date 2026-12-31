@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Design proposal for a Texas barbecue restaurant website, not the official site. Scroll to see a loaded baked potato come apart into layers, a tray of smoked meats, a sandwich that stacks itself, the full menu with prices, hours, directions and a catering slider. Bold red, tin and cheddar yellow look with large slab lettering.">
 <meta name="description" content="Texas-style barbecue and one-pound loaded Outlaw potatoes in Spencerport, NY. See the menu, order pickup, get directions or book catering for 10 to 1,500 people.">
 <meta name="robots" content="noindex">
+{{share}}
 <meta name="theme-color" content="#260d08">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b3241c'/%3E%3Cpath d='M16 5l3 7.600 8 .5-6.200 5.200 2 7.900L16 21.900 9.200 26.200l2-7.900L5 13.100l8-.5z' fill='%23f7b21c'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
@@ -46,7 +47,7 @@
         <li data-size="famous"><span>Famous</span></li>
       </ul>
 
-      <canvas id="potato" role="img" aria-label="A loaded Outlaw potato. It comes apart into its layers as you scroll."></canvas>
+      <canvas id="potato" role="img" aria-label="A loaded Outlaw potato that comes apart into its layers"></canvas>
       <canvas class="smoke" id="smoke1" aria-hidden="true"></canvas>
 
       <ul class="tags">
@@ -57,6 +58,8 @@
         <li class="tag" data-layer="butter">Butter</li>
         <li class="tag" data-layer="potato">One-pound potato</li>
       </ul>
+
+      <div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the potato animation"></div>
 
       <div class="chooser">
         <h2>Pick your outlaw</h2>
@@ -95,6 +98,7 @@
       </div>
       <div class="tray-view">
         <canvas id="tray" role="img" aria-label="A tray of ribs, sliced brisket, pulled pork, mac and cheese, baked beans and cornbread"></canvas>
+        <div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the dishes"></div>
       </div>
     </div>
   </section>
@@ -113,7 +117,7 @@
     <div class="stack-pin">
       <div class="stack-in">
         <canvas class="smoke" id="smoke2" aria-hidden="true"></canvas>
-        <canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself as you scroll"></canvas>
+        <div class="stack-view"><canvas id="stack" role="img" aria-label="The Smoke Stack sandwich, stacking itself layer by layer"></canvas><div class="player"><button type="button">Play</button><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Move through the sandwich animation"></div></div>
         <div class="stack-text">
           <h2 id="stack-h">The Smoke Stack</h2>
           <ol class="layers" reversed>
@@ -156,6 +160,37 @@
         <div class="row"><a class="btn dark" id="cater-call" href="tel:+15853524227">Call about 10 people</a><a class="text" href="https://bbqrochester.com/catering">See catering options</a></div>
       </div>
     </div>
+    <div class="plan">
+      <form id="quote">
+        <h3>Tell us about it</h3>
+        <label class="field" for="q-date">When is it?<input type="date" id="q-date" name="date"></label>
+        <fieldset>
+          <legend>What sounds good?</legend>
+          <label><input type="checkbox" value="Baked potato station"><span>Baked potato station</span></label>
+          <label><input type="checkbox" value="Pulled pork"><span>Pulled pork</span></label>
+          <label><input type="checkbox" value="Brisket"><span>Brisket</span></label>
+          <label><input type="checkbox" value="Chicken"><span>Chicken</span></label>
+          <label><input type="checkbox" value="Ribs"><span>Ribs</span></label>
+          <label><input type="checkbox" value="Sides"><span>Sides</span></label>
+        </fieldset>
+        <div class="pair">
+          <label class="field" for="q-who">Your name<input type="text" id="q-who" name="who" autocomplete="name"></label>
+          <label class="field" for="q-phone">Your phone<input type="tel" id="q-phone" name="phone" autocomplete="tel"></label>
+        </div>
+      </form>
+      <div class="ticket">
+        <h3>Your request</h3>
+        <dl>
+          <div><dt>Guests</dt><dd id="t-guests">80 people</dd></div>
+          <div><dt>Date</dt><dd id="t-date" data-empty="Pick a day">Pick a day</dd></div>
+          <div><dt>Food</dt><dd id="t-food" data-empty="Pick a few, or ask us">Pick a few, or ask us</dd></div>
+          <div><dt>Contact</dt><dd id="t-who" data-empty="Name and phone">Name and phone</dd></div>
+        </dl>
+        <button class="btn dark" type="submit" form="quote">Copy my request</button>
+        <p id="copied" role="status"></p>
+        <p class="sample">Sample form: nothing is sent yet. To book today, call <a href="tel:+15853524227">(585) 352-4227</a>.</p>
+      </div>
+    </div>
   </section>
 
   <section class="visit" id="visit">
@@ -195,8 +230,11 @@
 
 <footer>
   <p class="name">Texas Bar-B-Q Joint</p>
-  <p><a href="tel:+15853524227">(585) 352-4227</a><br><a href="#visit">122 S Union St, Spencerport, NY 14559</a></p>
-  <p><a href="{{order}}">Order pickup</a><br><a href="#menu">Menu</a><br><a href="#catering">Catering</a></p>
+  <div><h2>Spencerport</h2><p><a href="https://www.google.com/maps/dir/?api=1&amp;destination=Texas+BBQ+Joint+122+S+Union+St+Spencerport+NY+14559">122 S Union St, Spencerport, NY 14559</a><br><a href="tel:+15853524227">(585) 352-4227</a></p>
+  <p>Monday to Thursday, 11 to 8<br>Friday, 11 to 9<br>Saturday, 12 to 9<br>Sunday, 1 to 8</p></div>
+  <div><h2>Outlaw Potato Shack</h2><p><a href="https://www.google.com/maps/dir/?api=1&amp;destination=Outlaw+Potato+Shack+3160+W+Ridge+Rd+Rochester+NY+14626">3160 W Ridge Rd, Rochester, NY 14626</a><br><a href="tel:+15852276474">(585) 227-6474</a></p>
+  <p>Drive-thru in Greece.<br>Call ahead for hours.</p></div>
+  <div><h2>Hungry?</h2><p><a href="{{order}}">Order from Spencerport</a><br><a href="{{orderShack}}">Order from the Shack</a><br><a href="#menu">See the menu</a><br><a href="#catering">Plan a catering</a></p></div>
 </footer>
 
 <nav class="dock" aria-label="Quick actions">
