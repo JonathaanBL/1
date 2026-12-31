@@ -160,7 +160,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:34px;height:34px
 .sign h3{font-size:clamp(32px,4.2vw,60px);color:var(--red)}
 .kind{font-weight:700}address{font-style:normal;font-size:20px;line-height:1.35}
 table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:500}td{text-align:right;font-variant-numeric:tabular-nums}
-th,td{padding:8px 0;border-bottom:1px solid rgb(38 13 8/.2)}.today th,.today td{font-weight:800;color:var(--red)}
+th,td{padding:8px 0;border-bottom:1px solid rgb(38 13 8/.2)}.today th,.today td{font-weight:800;color:var(--red-deep)}
 .sign .btn{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red-deep)}
 .story{margin-top:clamp(64px,9vw,130px)}
 .story ol{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,64px);margin-top:clamp(28px,4vw,56px)}
@@ -168,7 +168,7 @@ th,td{padding:8px 0;border-bottom:1px solid rgb(38 13 8/.2)}.today th,.today td{
 .story li{font-size:19px;line-height:1.4}
 
 footer{background:var(--bar);color:var(--tin);padding:48px var(--gut);display:flex;flex-wrap:wrap;gap:28px 72px;line-height:1.9}
-footer .name{flex:0 0 100%;font-size:7.7vw;line-height:1.1;letter-spacing:-.045em;color:var(--red);white-space:nowrap;margin-bottom:12px}
+footer .name{flex:0 0 100%;font-size:7.7vw;line-height:1.1;letter-spacing:-.045em;color:#d63a2d;white-space:nowrap;margin-bottom:12px}
 .dock{display:none}
 
 @media(max-width:1080px){.cater-ui{grid-template-columns:auto 1fr}.cater-ui .row{grid-column:1/-1;flex-direction:row}.group ul{columns:1}}
