@@ -29,6 +29,12 @@ Cada web se publica sola en `https://jonathaanbl.github.io/1/m/<nombre-del-archi
 
 Tus datos (nombre y WhatsApp para el botón "¿Te gusta? Escríbeme") están en `config.json`.
 
+## Webs hechas a mano
+
+Una carpeta en `hechas/<nombre>/` con su `index.html` se publica tal cual en `https://jonathaanbl.github.io/1/m/<nombre>/`. Para quitarla, borra la carpeta y sube el cambio.
+
+- `texas-bbq-joint`: propuesta para Texas Bar-B-Q Joint. Casi toda la comida es generada con IA. El código está en la carpeta `texas-bbq-joint/` de la rama `claude/determined-maxwell-qoeycm`; no se edita aquí, se copia su `dist/` (sin el archivo único).
+
 ## Diseño
 
 Varias piezas están adaptadas de componentes de [21st.dev](https://21st.dev) a HTML y CSS normales, sin React: el titular que aparece palabra por palabra (Text Reveal), el brillo del botón "Reservar" (Shimmer Button), la cinta de reseñas (Testimonials Marquee) y el menú con líneas de puntos (Restaurant Menu Block). Arriba, si no hay foto de portada, el fondo es un líquido 3D animado (WebGL) con los colores del local que se inclina hacia el dedo o el ratón. Además lleva un sello giratorio con las estrellas de Google, una cinta inclinada con texto gigante, secciones que aparecen al hacer scroll y tarjetas de reseñas que se inclinan en 3D al pasar el ratón. En la portada gira un objeto 3D según el tipo de negocio (copa, tijeras, frasco de esmalte, llave, cruz de salud, mancuerna o estrella) que se inclina hacia el ratón, y en el ordenador el cursor lleva un anillo que crece sobre los botones. Sin WebGL queda el degradado normal. Si el visitante tiene las animaciones desactivadas en su móvil, todo se muestra quieto.
