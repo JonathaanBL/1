@@ -125,8 +125,8 @@ function Agua({ hoy }) {
     <div><h2>Agua</h2><p class="cifra"><b>${v}</b> de ${p.metaAgua} ${p.agua}</p><div class="chipsb">${paso.map((n) => html`<button class="b chico" key=${n} aria-label=${`Sumar ${n} ${p.agua}`} onClick=${() => sumarAgua(hoy, n)}>+${n}</button>`)}<button class="b chico" aria-label=${`Quitar ${paso[0]} ${p.agua}`} disabled=${!v} onClick=${() => sumarAgua(hoy, -paso[0])}>−</button></div></div></section>`;
 }
 
-// Tarjeta opcional: se enciende en Ajustes o sola cuando llegan datos. No cuenta para la montaña ni para las rachas.
-export const verNegocio = () => S.perfil.negocio ?? !!S.negocio;
+// Tarjeta opcional: se oculta en Ajustes. No cuenta para la montaña ni para las rachas.
+export const verNegocio = () => S.perfil.negocio ?? true;
 const plata = (n, m, d = m === 'USD' && !Number.isInteger(n) ? 2 : 0) => new Intl.NumberFormat(m === 'USD' ? 'en-US' : 'es-CL', { style: 'currency', currency: m, currencyDisplay: 'narrowSymbol', minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
 function Negocio({ ahora, lleno }) {
   const n = leerNegocio(S.negocio, ahora);

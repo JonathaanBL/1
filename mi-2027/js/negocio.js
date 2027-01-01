@@ -19,12 +19,12 @@ const PALABRAS = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', '
 const correos = (n) => `${PALABRAS[n] || n} ${n === 1 ? 'correo' : 'correos'}`, M = (s) => s[0].toUpperCase() + s.slice(1);
 // La línea de Harvey sale solo de los datos que hay: si falta alguno, lo dice.
 export function frase(n, lleno) {
-  if (lleno) return 'Lo logró. Procure no acostumbrarse.';
-  if (n.atrasado) return 'Estos números ya tienen su edad. Léalos con esa indulgencia.';
+  if (lleno) return 'Lo logró, señor. Procure no acostumbrarse.';
+  if (n.atrasado) return 'Estos números ya tienen su edad, señor. Léalos con esa indulgencia.';
   const { aprobar: a, contestar: c } = n;
-  if (a && c) return `${M(correos(a))} ${a === 1 ? 'espera' : 'esperan'} su firma y ${correos(c)}, su respuesta. En ese orden, si le parece.`;
-  if (a) return `${M(correos(a))} ${a === 1 ? 'espera' : 'esperan'} su firma. Yo también, pero no me quejo.`;
-  if (c) return `${M(correos(c))} ${c === 1 ? 'espera' : 'esperan'} su respuesta. Con paciencia, por ahora.`;
-  if (a === 0 && c === 0) return 'Nada pendiente. Procure no emocionarse.';
-  return 'Me faltan datos para opinar. Créame que me cuesta.';
+  if (a && c) return `${M(correos(a))} ${a === 1 ? 'espera' : 'esperan'} su firma y ${correos(c)}, su respuesta. En ese orden, señor, si le parece.`;
+  if (a) return `${M(correos(a))} ${a === 1 ? 'espera' : 'esperan'} su firma, señor.`;
+  if (c) return `${M(correos(c))} ${c === 1 ? 'espera' : 'esperan'} su respuesta, señor. Con paciencia, por ahora.`;
+  if (a === 0 && c === 0) return 'Nada pendiente, señor. Procure no emocionarse.';
+  return 'Me faltan datos para opinar, señor. Créame que me cuesta.';
 }

@@ -16,7 +16,7 @@ test('atrasado pasadas 36 horas, o si no trae fecha', () => {
 });
 test('la línea de Harvey sigue los datos', () => {
   const f = (x, lleno) => frase(leerNegocio({ ...base, ...x }, AHORA), lleno);
-  assert.match(f({}), /^Cuatro correos esperan su firma y un correo, su respuesta/); assert.match(f({ por_contestar: 0 }), /^Cuatro correos esperan su firma\./);
+  assert.match(f({}), /^Cuatro correos esperan su firma y un correo, su respuesta/); assert.match(f({ por_contestar: 0 }), /^Cuatro correos esperan su firma, señor\./);
   assert.match(f({ por_aprobar: 0 }), /^Un correo espera su respuesta/); assert.match(f({ por_aprobar: 0, por_contestar: undefined }), /^Me faltan datos/);
   assert.match(f({ por_aprobar: 1, por_contestar: undefined }), /^Un correo espera su firma/); assert.match(f({ por_aprobar: 23, por_contestar: 0 }), /^23 correos/); assert.match(f({}, true), /^Lo logró/);
 });
