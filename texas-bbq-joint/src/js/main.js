@@ -180,14 +180,17 @@ async function pitStart() {
   const start = () => v.play().catch(e => { if (e.name === 'NotAllowedError') film.hold(true); });
   $('.pit .player').addEventListener('click', () => { if (v.paused) start(); });
   shots.forEach((b, i) => b.addEventListener('click', () => { v.currentTime = at[i] + 0.01; if (v.paused && !still) { film.hold(false); start(); } }));
-  let was = 0, now = -1, p = 0;
-  parts.push({ tick() {
+  let was = 0, now = -1, p = 0, clock = 0, out = 0;
+  parts.push({ tick(dt) {
     film.t = v.currentTime; film.away = p > 0.75; film.tick(0); if (film.playing) { if (v.paused && v.readyState > 1) start(); } else if (!v.paused) v.pause();
     if (!on.on) return; const t = v.currentTime, i = Math.max(0, at.filter(a => t >= a - 0.2).length - 1); if (i !== now) { now = i; shots.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }
     if (fog && was < 1.7 && t >= 1.7) fog.puff(); was = t;
     // on the way out the smoke fills the screen, and the tray is what comes out of it
-    if (still) return; const r = box.getBoundingClientRect(), room = r.height - pin.offsetHeight; p = room > 40 ? clamp((pin.getBoundingClientRect().top - r.top) / room) : 0;
-    if (fog) fog.more = smooth(0, 0.4, p) * 0.9; pin.style.setProperty('--haze', smooth(0.12, 0.5, p)); pin.style.opacity = 1 - smooth(0.36, 0.85, p); pin.style.visibility = p > 0.86 ? 'hidden' : ''; pin.inert = p > 0.45;
+    if (still) return;
+    // the doors open, the smoke pours out and the title comes through it (the clock brings it in even if the video can't play)
+    if (out < 1) { clock += dt; out = Math.max(out, smooth(0.9, 2.6, t), smooth(3.5, 4.5, clock)); pin.style.setProperty('--out', out); }
+    const pour = smooth(0.5, 1.5, t) * (1 - smooth(1.9, 3.8, t)) * 0.55, r = box.getBoundingClientRect(), room = r.height - pin.offsetHeight; p = room > 40 ? clamp((pin.getBoundingClientRect().top - r.top) / room) : 0;
+    if (fog) fog.more = Math.max(pour, smooth(0, 0.4, p) * 0.9); pin.style.setProperty('--haze', smooth(0.12, 0.5, p)); pin.style.opacity = 1 - smooth(0.36, 0.85, p); pin.style.visibility = p > 0.86 ? 'hidden' : ''; pin.inert = p > 0.45;
   } });
 }
 
@@ -240,7 +243,7 @@ const crowdStart = async () => {
 const off = why => e => { console.warn(why, e); };
 if (window.ResizeObserver) {
   potato().catch(e => { off('potato')(e); root.classList.remove('live'); });
-  near($('.pit'), () => pitStart().catch(off('kitchen'))); near($('.tray'), () => trayStart().catch(off('tray'))); near($('.stack'), () => stackStart().catch(off('stack'))); near($('.catering'), () => crowdStart().catch(off('crowd')));
+  near($('.pit'), () => pitStart().catch(e => { $('.pit-pin').style.setProperty('--out', 1); off('kitchen')(e); })); near($('.tray'), () => trayStart().catch(off('tray'))); near($('.stack'), () => stackStart().catch(off('stack'))); near($('.catering'), () => crowdStart().catch(off('crowd')));
 }
 
 // Pace check: when half of the recent frames are slower than 22 a second, the page asks for less.

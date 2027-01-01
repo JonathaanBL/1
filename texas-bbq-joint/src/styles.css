@@ -95,6 +95,7 @@ label input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
 .pit .smoke{z-index:1;-webkit-mask-image:none;mask-image:none}
 .pit-text{position:absolute;z-index:2;left:var(--gut);right:calc(var(--gut) + 76px);bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 5vw}
 .pit h2{font-size:clamp(40px,6.4vw,104px);letter-spacing:-.04em;line-height:.9;max-width:9.5em}
+@media (prefers-reduced-motion:no-preference){.live .pit h2{opacity:var(--out,0);filter:blur(calc((1 - var(--out,0))*18px));translate:0 calc((1 - var(--out,0))*.35em)}}
 .shots{display:flex;gap:clamp(14px,2vw,30px)}
 .shots button{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;font-size:18px;white-space:nowrap;border-bottom:3px solid transparent}
 .shots button[aria-pressed=true]{color:var(--cheddar);border-color:currentColor}.shots button:hover{border-color:currentColor}
