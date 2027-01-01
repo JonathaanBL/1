@@ -81,6 +81,24 @@
     </div>
   </section>
 
+  <section class="pit" aria-labelledby="pit-h">
+    <div class="pit-pin">
+      <video id="pit" muted playsinline loop preload="none" poster="{{pitPoster}}" {{pitSrc}}width="1440" height="720" aria-label="Our kitchen: the smoker doors open, a brisket is sliced, ribs are pulled apart and a platter is served"></video>
+      <canvas class="smoke" id="smoke3" aria-hidden="true"></canvas>
+      <div class="pit-text">
+        <h2 id="pit-h">Straight from the&nbsp;smoker</h2>
+        <ul class="shots">
+          <li><button type="button" data-at="0">Smoker</button></li>
+          <li><button type="button" data-at="4.4">Brisket</button></li>
+          <li><button type="button" data-at="8.35">Ribs</button></li>
+          <li><button type="button" data-at="11.7">Platters</button></li>
+        </ul>
+      </div>
+      <div class="haze" aria-hidden="true"></div>
+      <button type="button" class="player" data-name="the kitchen video" aria-label="Pause the kitchen video"></button>
+    </div>
+  </section>
+
   <section class="tray" aria-labelledby="tray-h">
     <div class="tray-pin">
       <div class="tray-text">

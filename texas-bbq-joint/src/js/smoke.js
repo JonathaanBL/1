@@ -21,5 +21,5 @@ export function smoke(canvas, { color = [0.95, 0.9, 0.84], strength = 0.5 } = {}
   new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe(canvas);
   canvas.parentElement.addEventListener('pointermove', e => { const b = canvas.getBoundingClientRect(); m[0] = (e.clientX - b.left) / b.width; m[1] = 1 - (e.clientY - b.top) / b.height; push = 1; }, { passive: true });
   gl.uniform3fv(U.c, color);
-  return { puff() { this.extra = 1; }, extra: 0, tick(dt) { if (!on || canvas.hidden) return; t += dt * (1 + this.extra * 3); this.extra *= 0.97; push *= 0.965; m[2] += (push - m[2]) * 0.08; gl.uniform2f(U.r, canvas.width, canvas.height); gl.uniform1f(U.t, t); gl.uniform1f(U.a, strength * (1 + this.extra * 0.7)); gl.uniform3fv(U.m, m); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+  return { puff() { this.extra = 1; }, extra: 0, more: 0, tick(dt) { if (!on || canvas.hidden) return; t += dt * (1 + this.extra * 3); this.extra *= 0.97; push *= 0.965; m[2] += (push - m[2]) * 0.08; gl.uniform2f(U.r, canvas.width, canvas.height); gl.uniform1f(U.t, t); gl.uniform1f(U.a, Math.min(1, strength * (1 + this.extra * 0.7) + this.more)); gl.uniform3fv(U.m, m); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
 }

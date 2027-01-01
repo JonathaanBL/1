@@ -2,7 +2,7 @@
 //   dist/index.html + dist/food + dist/img   for a server (loads the food as it is needed)
 //   dist/texas-bbq-joint.html                one single file, to send or open without internet
 import { build } from 'esbuild';
-import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync } from 'node:fs';
 
 const here = p => new URL(p, import.meta.url).pathname;
 const data = JSON.parse(read(here('src/data.json'), 'utf8')), food = JSON.stringify(JSON.parse(read(here('src/photos/food/food.json'), 'utf8')));
@@ -22,8 +22,7 @@ const schema = {
 const js = (await build({ entryPoints: [here('src/js/main.js')], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false, legalComments: 'none' })).outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const css = font('Ultra', 'ultra.woff2', 400) + font('Franklin', 'franklin.woff2', '100 900') + read(here('src/styles.css'), 'utf8');
 const names = Object.keys(JSON.parse(food)).flatMap(n => [n, n + '-depth']), photo = n => data.photos.find(p => p.file === n + '.webp');
-rmSync(here('dist'), { recursive: true, force: true });
-for (const d of ['dist/food', 'dist/img', 'dist/photos']) mkdirSync(here(d), { recursive: true });
+for (const d of ['dist/food', 'dist/img', 'dist/photos', 'dist/video']) mkdirSync(here(d), { recursive: true });
 
 function page(single) {
   const img = p => { if (single) return 'data:image/webp;base64,' + b64('src/' + p); copyFileSync(here('src/' + p), here('dist/' + p)); return p; };
@@ -31,8 +30,9 @@ function page(single) {
     poster: 'data:image/webp;base64,' + b64('src/img/poster.webp'), ribs: img('img/ribs.webp'), ribsSet: single ? '' : `srcset="${img('img/ribs-small.webp')} 820w, img/ribs.webp 1500w" sizes="(max-width:600px) 94vw, 46vw" `, order: esc(data.order), orderShack: esc(data.orderShack), menu,
     // the attributes travel with the photo: src, alt and size
     ...Object.fromEntries(['storefront', 'outlaw'].flatMap(n => { const p = photo(n); return [[n, `${img('photos/' + p.file)}" alt="${esc(p.alt)}" width="${p.w}" height="${p.h}`], [n + 'Credit', esc(p.credit)]]; })),
+    pitPoster: img('video/pit.webp'), pitSrc: single ? '' : `data-src="${img('video/pit.mp4')}" data-tall="${img('video/pit-tall.mp4')}" `,
     share: single ? '' : ['share.jpg', 'icon.png'].map(f => (copyFileSync(here('src/img/' + f), here('dist/' + f)), '')).join('') + `<meta property="og:type" content="website"><meta property="og:title" content="Texas Bar-B-Q Joint: website proposal"><meta property="og:description" content="Home of the Outlaw potato. A design proposal, not the official site."><meta property="og:url" content="${data.site}"><meta property="og:image" content="${data.site}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A loaded Outlaw potato on red"><meta name="twitter:card" content="summary_large_image"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Outlaw">`,
-    food: `<script type="application/json" id="food">${food}</script>` + (single ? names.map(n => `\n<script type="text/plain" id="pic-${n}">${b64(`src/photos/food/${n}.webp`)}</script>`).join('') : ''),
+    food: `<script type="application/json" id="food">${food}</script>` + (single ? names.map(n => `\n<script type="text/plain" id="pic-${n}">${b64(`src/photos/food/${n}.webp`)}</script>`).join('') + `\n<script type="text/plain" id="pic-pit">${b64('src/video/pit.mp4')}</script>` : ''),
     data: JSON.stringify({ hours: data.hours, potatoes: data.potatoes, cloth: img('img/cloth.webp') }).replace(/</g, '\\u003c'), schema: JSON.stringify(schema)
   };
   return read(here('src/index.html'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]).replace('/*CSS*/', () => css).replace('/*JS*/', () => js);

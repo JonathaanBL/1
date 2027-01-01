@@ -23,6 +23,7 @@ npm run build
 | `tools/share.mjs` | Dibuja la imagen que sale al compartir el enlace y el ícono del celular |
 | `src/js/relief.js` | El motor que inclina las fotos en 3D |
 | `src/js/gpu.js` | Decide si el equipo dibuja en 3D o usa la versión ligera (sin tarjeta gráfica) |
+| `src/video/` | Video de la cocina: `pit.mp4` (ancho), `pit-tall.mp4` (celular) y `pit.webp` (imagen fija) |
 | `src/photos/` | Fotos reales del local (`storefront`, `outlaw`) |
 | `src/photos/food/` | La comida recortada por piezas, cada una con su mapa de profundidad (`-depth`) |
 | `src/img/` | Imagen de reserva, costillas del menú y mantel |
@@ -43,6 +44,14 @@ npm run build
 ```
 
 Las zonas donde se separan las capas y los platos están anotadas dentro de esos dos archivos y hay que ajustarlas a cada foto nueva.
+
+## El video de la cocina
+
+Sale del video que el restaurante tiene en bbqrochester.com, tomado de una grabación de pantalla. Son cuatro momentos: se abre el ahumador, el corte del brisket, las costillas y la bandeja servida. La apertura y la bandeja van en cámara lenta y se recortó la franja con la dirección web.
+
+**Antes de publicar la página oficial:** pedir el archivo original (se verá más nítido) y permiso para usarlo, también de quienes salen. Los tiempos de cada momento están en `data-at` dentro de `src/index.html`.
+
+Al bajar, el humo llena la pantalla y al despejarse aparece la bandeja (`pitStart()` en `src/js/main.js`).
 
 ## Las animaciones
 
